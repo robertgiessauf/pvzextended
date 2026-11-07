@@ -293,6 +293,8 @@
 
 <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
   
+<Image id="ICEGRAVEBUSTER_LEAF1" path="IceGravebuster_leaf1" />
+<Image id="ICEGRAVEBUSTER_LEAF2" path="IceGravebuster_leaf2" />
 <Image id="WALLNUT_BODY" path="Wallnut_body" />
 <Image id="WALLNUT_CRACKED1" path="Wallnut_cracked1" />
 <Image id="WALLNUT_CRACKED2" path="Wallnut_cracked2" />

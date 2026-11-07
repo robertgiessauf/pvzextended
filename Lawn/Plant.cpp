@@ -89,7 +89,8 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_ICEFUMESHROOM,     nullptr, ReanimationType::REANIM_ICEFUMESHROOM,  9, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("ICE_FUME_SHROOM") },
     { SeedType::SEED_PLASMAPEA,         nullptr, ReanimationType::REANIM_PLASMAPEA,       5,  125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PLASMA_PEA") },
     { SeedType::SEED_FIREPEA,           nullptr, ReanimationType::REANIM_FIREPEA,       5,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
-    { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") }
+    { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
+    { SeedType::SEED_ICE_GRAVEBUSTER,   nullptr, ReanimationType::REANIM_ICE_GRAVEBUSTER, 40, 150, 5000, PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_GRAVE_BUSTER") }
 };
 
 static Image* GetPlanternNutBlinkImage(const Plant& thePlant)
@@ -370,6 +371,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         break;
     }
     case SeedType::SEED_GRAVEBUSTER:
+    case SeedType::SEED_ICE_GRAVEBUSTER:
     {
         TOD_ASSERT(aBodyReanim);
 
@@ -1168,6 +1170,13 @@ void Plant::UpdateGraveBuster()
         }
 
         mApp->AddTodParticle(mX + 40, mY + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);
+        if (mSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
+        {
+            mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+            IceZombies();
+            mApp->AddTodParticle(mX + mWidth / 2, mY + mHeight / 2,
+                (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICE_TRAP);
+        }
         Die();
         mBoard->DropLootPiece(mX + 40, mY, 12);
     }
@@ -2610,7 +2619,7 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_GOLD_MAGNET)                                           UpdateGoldMagnetShroom();
     else if (mSeedType == SeedType::SEED_SUNSHROOM)                                             UpdateSunShroom();
     else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD)                                UpdateProductionPlant();
-    else if (mSeedType == SeedType::SEED_GRAVEBUSTER)                                           UpdateGraveBuster();
+    else if (mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_ICE_GRAVEBUSTER) UpdateGraveBuster();
     else if (mSeedType == SeedType::SEED_TORCHWOOD)                                             UpdateTorchwood();
     else if (mSeedType == SeedType::SEED_POTATOMINE)                                            UpdatePotato();
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
@@ -3808,7 +3817,7 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
     {
         aHeightOffset -= 14.0f;
     }
-    else if (theSeedType == SeedType::SEED_GRAVEBUSTER)
+    else if (theSeedType == SeedType::SEED_GRAVEBUSTER || theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
     {
         aHeightOffset -= 40.0f;
     }
@@ -3995,7 +4004,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 {
     if (mSeedType == SeedType::SEED_LILYPAD || mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_FROSTSTARFRUIT || mSeedType == SeedType::SEED_TANGLEKELP ||
         mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED || 
-        mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL || 
+        mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_ICE_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
         mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
         return;
 

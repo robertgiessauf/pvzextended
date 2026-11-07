@@ -169,7 +169,8 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_PLANTERNNUT,                          "reanim\\PlanternNut.reanim",                       0 },
 	{ ReanimationType::REANIM_PUFFPULT,                            "reanim\\PuffPult.reanim",                          0 },
 	{ ReanimationType::REANIM_ICEFUMESHROOM,                        "reanim\\Fumeshroom.reanim",                        0 },
-	{ ReanimationType::REANIM_DEFLECTORNUT,                         "reanim\\DeflectorNut.reanim",                      0 }
+	{ ReanimationType::REANIM_DEFLECTORNUT,                         "reanim\\DeflectorNut.reanim",                      0 },
+	{ ReanimationType::REANIM_ICE_GRAVEBUSTER,                      "reanim\\Gravebuster.reanim",                       0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :
@@ -241,6 +242,34 @@ bool ReanimationLoadDefinition(const SexyString& theFileName, ReanimatorDefiniti
 		}
 	}
 	return true;
+}
+
+static void ReanimationUseIceGraveBusterArtwork(ReanimatorDefinition* theDefinition)
+{
+	Image* aOriginalLeaf1 = nullptr;
+	Image* aOriginalLeaf2 = nullptr;
+	Image* aIceLeaf1 = nullptr;
+	Image* aIceLeaf2 = nullptr;
+	bool aLoaded = DefinitionLoadImage(&aOriginalLeaf1, "IMAGE_REANIM_GRAVEBUSTER_LEAF1") &&
+		DefinitionLoadImage(&aOriginalLeaf2, "IMAGE_REANIM_GRAVEBUSTER_LEAF2") &&
+		DefinitionLoadImage(&aIceLeaf1, "IMAGE_REANIM_ICEGRAVEBUSTER_LEAF1") &&
+		DefinitionLoadImage(&aIceLeaf2, "IMAGE_REANIM_ICEGRAVEBUSTER_LEAF2");
+	TOD_ASSERT(aLoaded);
+	if (!aLoaded)
+		return;
+
+	for (int aTrackIndex = 0; aTrackIndex < theDefinition->mTrackCount; aTrackIndex++)
+	{
+		ReanimatorTrack& aTrack = theDefinition->mTracks[aTrackIndex];
+		for (int aFrame = 0; aFrame < aTrack.mTransformCount; aFrame++)
+		{
+			Image*& aImage = aTrack.mTransforms[aFrame].mImage;
+			if (aImage == aOriginalLeaf1)
+				aImage = aIceLeaf1;
+			else if (aImage == aOriginalLeaf2)
+				aImage = aIceLeaf2;
+		}
+	}
 }
 
 static void ReanimationUseIceFumeArtwork(ReanimatorDefinition* theDefinition)
@@ -379,6 +408,28 @@ void Reanimation::ReanimationInitializeType(float theX, float theY, ReanimationT
 	ReanimationInitialize(theX, theY, &gReanimatorDefArray[(int)theReanimType]);
 	if (theReanimType == ReanimationType::REANIM_DEFLECTORNUT)
 		GetTrackInstanceByName("DeflectorNut_shield_glow")->mTrackColor = Color(255, 255, 255, 0);
+	if (theReanimType == ReanimationType::REANIM_ICE_GRAVEBUSTER)
+	{
+		Image* aIceLeaf1 = nullptr;
+		Image* aIceLeaf2 = nullptr;
+		DefinitionLoadImage(&aIceLeaf1, "IMAGE_REANIM_ICEGRAVEBUSTER_LEAF1");
+		DefinitionLoadImage(&aIceLeaf2, "IMAGE_REANIM_ICEGRAVEBUSTER_LEAF2");
+		for (int aTrackIndex = 0; aTrackIndex < mDefinition->mTrackCount; aTrackIndex++)
+		{
+			bool aUsesIceLeaf = false;
+			ReanimatorTrack& aTrack = mDefinition->mTracks[aTrackIndex];
+			for (int aFrame = 0; aFrame < aTrack.mTransformCount; aFrame++)
+			{
+				Image* aImage = aTrack.mTransforms[aFrame].mImage;
+				ReanimAtlasImage* aAtlasImage = mDefinition->mReanimAtlas ? mDefinition->mReanimAtlas->GetEncodedReanimAtlas(aImage) : nullptr;
+				if (aAtlasImage)
+					aImage = aAtlasImage->mOriginalImage;
+				if (aImage == aIceLeaf1 || aImage == aIceLeaf2)
+					aUsesIceLeaf = true;
+			}
+			mTrackInstances[aTrackIndex].mTrackColor = aUsesIceLeaf ? Color::White : Color(130, 205, 255);
+		}
+	}
 	if (theReanimType == ReanimationType::REANIM_ICEFUMESHROOM)
 	{
 		Image* aIceHead = nullptr;
@@ -1174,6 +1225,8 @@ void ReanimatorEnsureDefinitionLoaded(ReanimationType theReanimType, bool theIsP
 	}
 	if (theReanimType == ReanimationType::REANIM_ICEFUMESHROOM && aReanimDef->mTracks)
 		ReanimationUseIceFumeArtwork(aReanimDef);
+	if (theReanimType == ReanimationType::REANIM_ICE_GRAVEBUSTER && aReanimDef->mTracks)
+		ReanimationUseIceGraveBusterArtwork(aReanimDef);
 	int aDuration = aTimer.GetDuration();
 	if (aDuration > 100)  
 		TodTraceAndLog("LOADING:Long reanim '%s' %d ms on %s", aReanimParams->mReanimFileName, aDuration, gGetCurrentLevelName().c_str());

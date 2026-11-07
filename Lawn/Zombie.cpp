@@ -1194,7 +1194,7 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
                         continue;
                     }
 
-                    if (aPlant->mSeedType == SeedType::SEED_GRAVEBUSTER || aPlant->mSeedType == SeedType::SEED_COBCANNON)
+                    if (aPlant->mSeedType == SeedType::SEED_GRAVEBUSTER || aPlant->mSeedType == SeedType::SEED_ICE_GRAVEBUSTER || aPlant->mSeedType == SeedType::SEED_COBCANNON)
                     {
                         continue;
                     }
@@ -1321,9 +1321,9 @@ void Zombie::BungeeStealTarget()
     Plant* aPlant = mBoard->GetTopPlantAt(mTargetCol, mRow, PlantPriority::TOPPLANT_BUNGEE_ORDER);
     if (aPlant && !aPlant->NotOnGround())
     {
-        TOD_ASSERT(aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER);
+        TOD_ASSERT(aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER && aPlant->mSeedType != SeedType::SEED_ICE_GRAVEBUSTER);
 
-        if (aPlant->mSeedType != SeedType::SEED_COBCANNON && aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER)
+        if (aPlant->mSeedType != SeedType::SEED_COBCANNON && aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER && aPlant->mSeedType != SeedType::SEED_ICE_GRAVEBUSTER)
         {
             mTargetPlantID = (PlantID)mBoard->mPlants.DataArrayGetID(aPlant);
             aPlant->mOnBungeeState = PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
@@ -7291,7 +7291,7 @@ bool Zombie::TrySpawnLevelAward()
         {
             aCoinType = mApp->HasFinishedAdventure() ? CoinType::COIN_AWARD_MONEY_BAG : CoinType::COIN_AWARD_SILVER_SUNFLOWER;
         }
-        else if (mApp->HasFinishedAdventure() || mBoard->mLevel >= 49)
+        else if (mApp->HasFinishedAdventure() || mBoard->mLevel == 49 || mBoard->mLevel > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
         {
             aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
         }

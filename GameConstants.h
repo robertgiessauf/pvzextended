@@ -28,6 +28,7 @@ const int			ADVENTURE_AREAS = 6;
 const int			LEVELS_PER_AREA = 10;
 const int           NUM_LEVELS = ADVENTURE_AREAS * LEVELS_PER_AREA;
 const int			FINAL_LEVEL = NUM_LEVELS;
+const int           LAST_ADVENTURE_PLANT_REWARD_LEVEL = 52;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;

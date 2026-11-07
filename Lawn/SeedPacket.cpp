@@ -427,6 +427,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		break;
 
 	case SeedType::SEED_GRAVEBUSTER:
+	case SeedType::SEED_ICE_GRAVEBUSTER:
 		aScale = 0.4f;
 		aOffsetX = 10.0f;
 		aOffsetY = 15.0f;

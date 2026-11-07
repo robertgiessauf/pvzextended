@@ -2920,7 +2920,7 @@ void Challenge::WhackAZombieSpawning()
 			if (aGridItem->mGridItemType == GRIDITEM_GRAVESTONE)
 			{
 				Plant* aPlant = mBoard->GetTopPlantAt(aGridItem->mGridX, aGridItem->mGridY, TOPPLANT_ONLY_NORMAL_POSITION);
-				if (aPlant == nullptr || aPlant->mSeedType != SEED_GRAVEBUSTER)
+				if (aPlant == nullptr || (aPlant->mSeedType != SEED_GRAVEBUSTER && aPlant->mSeedType != SEED_ICE_GRAVEBUSTER))
 				{
 					aGridPicks[aGridPicksCount].mItem = (int)aGridItem;
 					aGridPicks[aGridPicksCount].mWeight = 1;

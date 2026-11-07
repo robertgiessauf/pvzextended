@@ -1136,7 +1136,7 @@ float ZenGarden::PlantPottedDrawHeightOffset(SeedType theSeedType, float theScal
 {
     float aScaleOffsetFix = 0.0f;
     float aHeightOffset = 0.0f;
-    if (theSeedType == SeedType::SEED_GRAVEBUSTER)
+    if (theSeedType == SeedType::SEED_GRAVEBUSTER || theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
     {
         aHeightOffset += 50.0f;
         aScaleOffsetFix += 15.0f;

@@ -350,7 +350,7 @@ void CutScene::PreloadResources()
 	{
 		Plant::PreloadPlantResources(aBonusSeed);
 	}
-	else if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel <= 50)
+	else if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)
 	{
 		Plant::PreloadPlantResources(mApp->GetAwardSeedForLevel(mBoard->mLevel));
 	}

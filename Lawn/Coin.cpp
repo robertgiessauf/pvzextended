@@ -786,7 +786,7 @@ SeedType Coin::GetFinalSeedPacketType()
     SeedType aBonusSeed = LawnApp::GetBonusAwardSeed(mApp->mGameMode);
     if (aBonusSeed != SeedType::SEED_NONE)
         return aBonusSeed;
-    if (mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel <= 50)
+    if (mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)
     {
         return mApp->GetAwardSeedForLevel(mBoard->mLevel);
     }

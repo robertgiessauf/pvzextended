@@ -177,7 +177,7 @@ void CursorObject::Draw(Graphics* g)
     {
         float aOffsetX = -10.0f;
         float aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, mType, -1, -1) - 10.0f;
-        if (Plant::IsFlying(mType) || mType == SeedType::SEED_GRAVEBUSTER)
+        if (Plant::IsFlying(mType) || mType == SeedType::SEED_GRAVEBUSTER || mType == SeedType::SEED_ICE_GRAVEBUSTER)
         {
             aOffsetY += 30.0f;
         }

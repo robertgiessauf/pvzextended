@@ -177,7 +177,7 @@ void AlmanacDialog::SetupPlant()
 	else if (mSelectedSeed == SEED_COBCANNON)		aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
 	else if (mSelectedSeed == SEED_INSTANT_COFFEE)	aPosY += 20;
-	else if (mSelectedSeed == SEED_GRAVEBUSTER)		aPosY += 55;
+	else if (mSelectedSeed == SEED_GRAVEBUSTER || mSelectedSeed == SEED_ICE_GRAVEBUSTER)		aPosY += 55;
 
 	mPlant = new Plant();
 	mPlant->mBoard = nullptr;
@@ -402,7 +402,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	else
 	{
 		g->DrawImage(
-			Plant::IsNocturnal(mSelectedSeed) || mSelectedSeed == SeedType::SEED_GRAVEBUSTER || mSelectedSeed == SeedType::SEED_PLANTERN || mSelectedSeed == SeedType::SEED_PLANTERNNUT ? Sexy::IMAGE_ALMANAC_GROUNDNIGHT :
+			Plant::IsNocturnal(mSelectedSeed) || mSelectedSeed == SeedType::SEED_GRAVEBUSTER || mSelectedSeed == SeedType::SEED_ICE_GRAVEBUSTER || mSelectedSeed == SeedType::SEED_PLANTERN || mSelectedSeed == SeedType::SEED_PLANTERNNUT ? Sexy::IMAGE_ALMANAC_GROUNDNIGHT :
 			mSelectedSeed == SeedType::SEED_FLOWERPOT ? Sexy::IMAGE_ALMANAC_GROUNDROOF : Sexy::IMAGE_ALMANAC_GROUNDDAY,
 			521, 107
 		);

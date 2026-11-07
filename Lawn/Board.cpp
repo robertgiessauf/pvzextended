@@ -2741,7 +2741,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 
 	bool aHasGrave = GetGraveStoneAt(theGridX, theGridY);
-	if (theSeedType == SeedType::SEED_GRAVEBUSTER)
+	if (theSeedType == SeedType::SEED_GRAVEBUSTER || theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
 	{
 		if (aPlantOnLawn.mNormalPlant)
 		{
@@ -3944,7 +3944,7 @@ Plant* Board::ToolHitTestHelper(HitResult* theHitResult)
 {
 	theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_PLANT;
 	Plant* aPlant = (Plant*)theHitResult->mObject;
-	return (aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN) ? aPlant : nullptr;
+	return ((aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER && aPlant->mSeedType != SeedType::SEED_ICE_GRAVEBUSTER) || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN) ? aPlant : nullptr;
 }
 
 Plant* Board::ToolHitTest(int theX, int theY)
@@ -8923,7 +8923,7 @@ int Board::GetSeedBankExtraWidth()
 
 void Board::OffsetYForPlanting(int& theY, SeedType theSeedType)
 {
-	if (Plant::IsFlying(theSeedType) || theSeedType == SeedType::SEED_GRAVEBUSTER)
+	if (Plant::IsFlying(theSeedType) || theSeedType == SeedType::SEED_GRAVEBUSTER || theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
 	{
 		theY += 15;
 	}
@@ -9345,7 +9345,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_AT_NIGHT, true);
 	}
-	if (theSeedType == SeedType::SEED_GRAVEBUSTER && !StageHasGraveStones())
+	if ((theSeedType == SeedType::SEED_GRAVEBUSTER || theSeedType == SeedType::SEED_ICE_GRAVEBUSTER) && !StageHasGraveStones())
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_GRAVES, true);
 	}

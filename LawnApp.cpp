@@ -1664,7 +1664,7 @@ void LawnApp::CheckForGameEnd()
 		int aLevel = mBoard->mLevel;
 		KillBoard();
 
-		if (IsFirstTimeAdventureMode() && aLevel < 49)
+		if (IsFirstTimeAdventureMode() && (aLevel < 49 || (aLevel >= 50 && aLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)))
 		{
 			ShowAwardScreen(AwardType::AWARD_FORLEVEL, true);
 		}
@@ -2583,8 +2583,10 @@ bool LawnApp::CanStartBonusLevel(GameMode theGameMode)
 		(HasFinishedAdventure() || mPlayerInfo->mLevel > aLevelsRequired));
 }
 
-SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+static int GetAdventurePlantIndexForLevel(int theLevel)
 {
+	if (theLevel <= 0)
+		return 0;
 	int aArea = (theLevel - 1) / LEVELS_PER_AREA + 1;
 	int aSub = (theLevel - 1) % LEVELS_PER_AREA + 1;
 	int aSeedsHasGot = (aArea - 1) * 8 + aSub;  
@@ -2596,24 +2598,26 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
 	{
 		aSeedsHasGot -= 1;  
 	}
-	if (aSeedsHasGot > 40)
-	{
-		aSeedsHasGot = 40;
-	}
-	
-	return (SeedType)aSeedsHasGot;
+	return min(aSeedsHasGot, (int)SeedType::SEED_MELONPULT + 1);
+}
+
+SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+{
+	int aIndex = GetAdventurePlantIndexForLevel(theLevel);
+	return aIndex == (int)SeedType::SEED_MELONPULT + 1 ? SeedType::SEED_ICE_GRAVEBUSTER : (SeedType)aIndex;
 }
 
 int LawnApp::GetSeedsAvailable()
 {
 	int aLevel = mPlayerInfo->mLevel;
-	if (HasFinishedAdventure() || aLevel > 50)
+	if (HasFinishedAdventure())
 	{
-		return 49;
+		return (int)SeedType::SEED_MELONPULT + 2;
 	}
 
-	SeedType aSeedTypeMax = GetAwardSeedForLevel(aLevel);
-	int aSeedsAvailable = min(49, aSeedTypeMax);
+	int aSeedsAvailable = GetAdventurePlantIndexForLevel(aLevel);
+	if (aLevel > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
+		aSeedsAvailable = (int)SeedType::SEED_MELONPULT + 2;
 	// Loan the daytime starter plants without advancing the player's adventure.
 	if (mBoard && (mGameMode == GameMode::GAMEMODE_BONUS_FIRE_UPGRADE || mGameMode == GameMode::GAMEMODE_BONUS_SNOW_UPGRADE))
 		aSeedsAvailable = max(aSeedsAvailable, (int)SeedType::SEED_EXPLODE_NUT + 1);
@@ -2622,23 +2626,17 @@ int LawnApp::GetSeedsAvailable()
 
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
+	if (theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
+		return GetSeedsAvailable() > (int)SeedType::SEED_MELONPULT + 1;
+
 	if (theSeedType == SeedType::SEED_ICEFUMESHROOM)
 		return HasSeedType(SeedType::SEED_SNOWPEA) && HasSeedType(SeedType::SEED_FUMESHROOM);
-
-	if (theSeedType == SeedType::SEED_PUFFPULT)
-		return HasSeedType(SeedType::SEED_PUFFSHROOM);
-
-	if (theSeedType == SeedType::SEED_DEFLECTORNUT)
-		return HasSeedType(SeedType::SEED_WALLNUT);
 
 	if (theSeedType == SeedType::SEED_FIREPEA)
 		return HasBeatenChallenge(GameMode::GAMEMODE_BONUS_FIRE_UPGRADE);
 
 	if (theSeedType == SeedType::SEED_SNOWPEA)
 		return HasBeatenChallenge(GameMode::GAMEMODE_BONUS_SNOW_UPGRADE);
-
-	if (theSeedType == SeedType::SEED_PLANTERNNUT)
-		return HasSeedType(SeedType::SEED_PLANTERN);
 
 	if (theSeedType == SeedType::SEED_PLASMAPEA)
 		return mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PLANT_PLASMAPEA] > 0;
