@@ -28,7 +28,8 @@ ProjectileDefinition gProjectileDefinition[] = {
 	{ ProjectileType::PROJECTILE_ZOMBIE_PEA,    0,  20  },
 	{ ProjectileType::PROJECTILE_FROSTSTAR,     0,  20  },
 	{ ProjectileType::PROJECTILE_FIRESPIKE,     0,  40  },
-	{ ProjectileType::PROJECTILE_PLASMA_PEA,    0,  40  }
+	{ ProjectileType::PROJECTILE_PLASMA_PEA,    0,  40  },
+	{ ProjectileType::PROJECTILE_MINI_PEA,      0,  3   }
 };
 
 Projectile::Projectile()
@@ -179,7 +180,7 @@ bool Projectile::PeaAboutToHitTorchwood()
 	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT)
 		return false;
 
-	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
+	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_MINI_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
 		return false;
 
 	Plant* aPlant = nullptr;
@@ -279,7 +280,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR || mProjectileType == ProjectileType::PROJECTILE_FROSTSTAR) && mShadowY - mPosY > 90.0f)
+	if (((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) || mProjectileType == ProjectileType::PROJECTILE_STAR || mProjectileType == ProjectileType::PROJECTILE_FROSTSTAR) && mShadowY - mPosY > 90.0f)
 	{
 		return;
 	}
@@ -341,7 +342,7 @@ bool Projectile::CantHitHighGround()
 		return false;
 
 	return (
-		mProjectileType == ProjectileType::PROJECTILE_PEA ||
+		(mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) ||
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FROSTSTAR ||
 		mProjectileType == ProjectileType::PROJECTILE_STAR ||
@@ -355,7 +356,7 @@ void Projectile::CheckForHighGround()
 {
 	float aShadowDelta = mShadowY - mPosY;
 
-	if (mProjectileType == ProjectileType::PROJECTILE_PEA ||
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) ||
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL ||
 		mProjectileType == ProjectileType::PROJECTILE_PLASMA_PEA ||
@@ -398,8 +399,8 @@ bool Projectile::IsSplashDamage(Zombie* theZombie)
 		return false;
 
 	return 
-		mProjectileType == ProjectileType::PROJECTILE_MELON || 
-		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || 
+		mProjectileType == ProjectileType::PROJECTILE_MELON ||
+		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL ||
 		mProjectileType == ProjectileType::PROJECTILE_PLASMA_PEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FIRESPIKE;
@@ -869,7 +870,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 		mApp->PlaySample(SOUND_DOOMSHROOM);
 		mBoard->ShakeBoard(3, -4);
 	}
-	else if (mProjectileType == ProjectileType::PROJECTILE_PEA)
+	else if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA))
 	{
 		aSplatPosX -= 15.0f;
 		aEffect = ParticleEffect::PARTICLE_PEA_SPLAT;
@@ -964,15 +965,15 @@ void Projectile::Update()
 		return;
 
 	int aTime = 20;
-	if (mProjectileType == ProjectileType::PROJECTILE_PEA || 
-		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || 
-		mProjectileType == ProjectileType::PROJECTILE_CABBAGE || 
-		mProjectileType == ProjectileType::PROJECTILE_MELON || 
-		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || 
-		mProjectileType == ProjectileType::PROJECTILE_KERNEL || 
-		mProjectileType == ProjectileType::PROJECTILE_BUTTER || 
-		mProjectileType == ProjectileType::PROJECTILE_COBBIG || 
-		mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA || 
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) ||
+		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
+		mProjectileType == ProjectileType::PROJECTILE_CABBAGE ||
+		mProjectileType == ProjectileType::PROJECTILE_MELON ||
+		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON ||
+		mProjectileType == ProjectileType::PROJECTILE_KERNEL ||
+		mProjectileType == ProjectileType::PROJECTILE_BUTTER ||
+		mProjectileType == ProjectileType::PROJECTILE_COBBIG ||
+		mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA ||
 		mProjectileType == ProjectileType::PROJECTILE_SPIKE ||
 		mProjectileType == ProjectileType::PROJECTILE_FIRESPIKE)
 	{
@@ -1004,9 +1005,11 @@ void Projectile::Draw(Graphics* g)
 		aImage = IMAGE_REANIM_COBCANNON_COB;
 		aScale = 0.9f;
 	}
-	else if (mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
+	else if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) || mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 	{
 		aImage = IMAGE_PROJECTILEPEA;
+		if (mProjectileType == ProjectileType::PROJECTILE_MINI_PEA)
+			aScale = 0.5f;
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
 	{
@@ -1140,6 +1143,7 @@ void Projectile::DrawShadow(Graphics* g)
 	switch (mProjectileType)
 	{
 	case ProjectileType::PROJECTILE_PEA:
+	case ProjectileType::PROJECTILE_MINI_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
 		aOffsetX += 3.0f;
 		break;
@@ -1205,7 +1209,7 @@ void Projectile::Die()
 
 Rect Projectile::GetProjectileRect()
 {
-	if (mProjectileType == ProjectileType::PROJECTILE_PEA || 
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_MINI_PEA) ||
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 	{

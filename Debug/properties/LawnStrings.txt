@@ -1,3 +1,19 @@
+[MINI_PEASHOOTER]
+Mini Peashooter
+
+[MINI_PEASHOOTER_TOOLTIP]
+Rapidly shoots small peas
+
+[MINI_PEASHOOTER_DESCRIPTION_HEADER]
+Mini Peashooter fires a rapid stream of small peas.
+
+[MINI_PEASHOOTER_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage per pea:{STAT} 5
+{KEYWORD}Fire rate:{STAT} fast
+{SHORTLINE}
+{FLAVOR}Small peas, big enthusiasm.
+
 [PEASHOOTER]
 Peashooter
 

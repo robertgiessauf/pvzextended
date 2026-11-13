@@ -71,7 +71,8 @@ public:
 	QuickPlayScreen*				mQuickPlayScreen;
 	TodFoley*						mSoundSystem;									
 	ButtonList						mControlButtonList;								
-	ImageList						mCreatedImageList;								
+	ImageList						mCreatedImageList;
+	SharedImageRef					mMiniPeashooterImage;
 	std::string						mReferId;										
 	std::string						mRegisterLink;									
 	std::string						mMod;											

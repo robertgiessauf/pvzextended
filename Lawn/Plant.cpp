@@ -90,8 +90,61 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_PLASMAPEA,         nullptr, ReanimationType::REANIM_PLASMAPEA,       5,  125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PLASMA_PEA") },
     { SeedType::SEED_FIREPEA,           nullptr, ReanimationType::REANIM_FIREPEA,       5,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
     { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
-    { SeedType::SEED_ICE_GRAVEBUSTER,   nullptr, ReanimationType::REANIM_ICE_GRAVEBUSTER, 40, 150, 5000, PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_GRAVE_BUSTER") }
+    { SeedType::SEED_ICE_GRAVEBUSTER,   nullptr, ReanimationType::REANIM_ICE_GRAVEBUSTER, 40, 150, 5000, PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_GRAVE_BUSTER") },
+    { SeedType::SEED_MINI_PEASHOOTER, nullptr, ReanimationType::REANIM_PEASHOOTER, 0, 50, 750, PlantSubClass::SUBCLASS_SHOOTER, 50, _S("MINI_PEASHOOTER") }
 };
+
+// Keep the shared image alive for the lifetime of the app; use the normal
+// peashooter animation as a fallback if the optional artwork is missing.
+static Image* GetMiniPeashooterImage()
+{
+    if (!gLawnApp->mMiniPeashooterImage.mSharedImage)
+        gLawnApp->mMiniPeashooterImage = gLawnApp->GetSharedImage("images\\MiniPeashooter.png");
+    return (Image*)gLawnApp->mMiniPeashooterImage;
+}
+
+// The sprite is divided at the stem joins. All coordinates refer to the
+// original 1302x1208 artwork, drawn at one tenth of its size.
+static const int MINI_HEAD_BOTTOM = 635;
+static const int MINI_STEM_BOTTOM = 820;
+
+static float GetMiniPeashooterHeadOffset(Plant* thePlant)
+{
+    Reanimation* aBody = thePlant->mApp->ReanimationTryToGet(thePlant->mBodyReanimID);
+    float aSway = aBody ? 1.8f * sinf(aBody->mAnimTime * 2.0f * PI) : 0.0f;
+    // mStateCountdown is unused by this shooter during play and is already
+    // saved and decremented by Plant, so it can track the brief recoil.
+    if (thePlant->IsInPlay() && thePlant->mStateCountdown > 0)
+        aSway -= 2.5f * min(thePlant->mStateCountdown, 10) / 10.0f;
+    return aSway;
+}
+
+static void DrawMiniPeashooterLayer(Graphics* g, Image* theImage, int theTop, int theBottom,
+    float theX, float theY, float theTopShift, float theBottomShift)
+{
+    Rect aSource(0, theTop, theImage->GetWidth(), theBottom - theTop);
+    const float aScale = 0.1f;
+    SexyMatrix3 aMatrix;
+    aMatrix.m00 = aScale;
+    aMatrix.m10 = 0.0f;
+    aMatrix.m20 = 0.0f;
+    aMatrix.m01 = (theBottomShift - theTopShift) / aSource.mHeight;
+    aMatrix.m11 = aScale;
+    aMatrix.m21 = 0.0f;
+    aMatrix.m02 = g->mTransX + theX + aSource.mWidth * aScale * 0.5f + (theTopShift + theBottomShift) * 0.5f;
+    aMatrix.m12 = g->mTransY + theY + (theTop + aSource.mHeight * 0.5f) * aScale;
+    aMatrix.m22 = 1.0f;
+    const Color& aColor = g->mColorizeImages ? g->mColor : Color::White;
+    TodBltMatrix(g, theImage, aMatrix, g->mClipRect, aColor, g->mDrawMode, aSource);
+}
+
+static void DrawMiniPeashooter(Graphics* g, Image* theImage, float theX, float theY, float theHeadShift)
+{
+    // Draw the rooted leaves first, followed by the bending stem and head.
+    DrawMiniPeashooterLayer(g, theImage, MINI_STEM_BOTTOM, theImage->GetHeight(), theX, theY, 0.0f, 0.0f);
+    DrawMiniPeashooterLayer(g, theImage, MINI_HEAD_BOTTOM, MINI_STEM_BOTTOM, theX, theY, theHeadShift, 0.0f);
+    DrawMiniPeashooterLayer(g, theImage, 0, MINI_HEAD_BOTTOM, theX, theY, theHeadShift, theHeadShift);
+}
 
 static Image* GetPlanternNutBlinkImage(const Plant& thePlant)
 {
@@ -226,6 +279,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 
         break;
     }
+    case SeedType::SEED_MINI_PEASHOOTER:
     case SeedType::SEED_PEASHOOTER:
     case SeedType::SEED_SNOWPEA:
     case SeedType::SEED_FIREPEA:
@@ -1435,12 +1489,12 @@ void Plant::UpdateTorchwood()
     while (mBoard->IterateProjectiles(aProjectile))
     {
         if ((aProjectile->mRow == mRow) && 
-            (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
+            (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_MINI_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
         {
             Rect aProjectileRect = aProjectile->GetProjectileRect();
             if (GetRectOverlap(aAttackRect, aProjectileRect) >= 10)
             {
-                if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
+                if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_MINI_PEA)
                 {
                     aProjectile->ConvertToFireball(mPlantCol);
                 }
@@ -2941,6 +2995,13 @@ void Plant::UpdateReanim()
         aOffsetY += mApp->mZenGarden->PlantPottedDrawHeightOffset(mSeedType, aScaleY);
     }
 
+    if (mSeedType == SeedType::SEED_MINI_PEASHOOTER)
+    {
+        aOffsetX += 8.0f * aScaleX;
+        aOffsetY += 16.0f * aScaleY;
+        aScaleX *= 0.8f;
+        aScaleY *= 0.8f;
+    }
     aBodyReanim->SetPosition(aOffsetX, aOffsetY);
     aBodyReanim->OverrideScale(aScaleX, aScaleY);
 }
@@ -3066,7 +3127,7 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
             aTrackToAttach = "anim_face2";
         }
     }
-    else if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA ||
+    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA ||
         mSeedType == SeedType::SEED_PLASMAPEA || mSeedType == SeedType::SEED_LEFTPEATER || mSeedType == SeedType::SEED_GATLINGPEA)
     {
         if (theReanimBody->TrackExists("anim_stem"))
@@ -3648,7 +3709,8 @@ void Plant::Animate()
         AnimatePumpkin();
     }
 
-    UpdateBlink();
+    if (mSeedType != SeedType::SEED_MINI_PEASHOOTER)
+        UpdateBlink();
 
     if (mAnimPing)
     {
@@ -4229,6 +4291,28 @@ void Plant::Draw(Graphics* g)
         {
             mBoard->mChallenge->IZombieDrawPlant(g, this);
         }
+        else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER && GetMiniPeashooterImage())
+        {
+            Graphics aMiniGraphics(*g);
+            Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+            if (aBodyReanim)
+            {
+                aMiniGraphics.SetColorizeImages(true);
+                aMiniGraphics.SetColor(aBodyReanim->mColorOverride);
+            }
+            // Artwork includes transparent margins; its leaves rest at the tile base.
+            Image* aMiniImage = GetMiniPeashooterImage();
+            if (aBodyReanim && aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE)
+                aMiniImage = FilterEffectGetImage(aMiniImage, aBodyReanim->mFilterEffect);
+            float aHeadShift = GetMiniPeashooterHeadOffset(this);
+            DrawMiniPeashooter(&aMiniGraphics, aMiniImage, aOffsetX - 22.0f, aOffsetY - 26.0f, aHeadShift);
+            if (aBodyReanim && aBodyReanim->mEnableExtraAdditiveDraw)
+            {
+                aMiniGraphics.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+                aMiniGraphics.SetColor(aBodyReanim->mExtraAdditiveColor);
+                DrawMiniPeashooter(&aMiniGraphics, aMiniImage, aOffsetX - 22.0f, aOffsetY - 26.0f, aHeadShift);
+            }
+        }
         else if (mBodyReanimID != ReanimationID::REANIMATIONID_NULL)
         {
             Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
@@ -4353,7 +4437,15 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
     {
         const PlantDefinition& aPlantDef = GetPlantDefinition(aSeedType);
 
-        if (aSeedType == SeedType::SEED_GIANT_WALLNUT)
+        if (aSeedType == SeedType::SEED_MINI_PEASHOOTER && GetMiniPeashooterImage())
+        {
+            Image* aMiniImage = GetMiniPeashooterImage();
+            if (aDrawVariation == DrawVariation::VARIATION_IMITATER)
+                aMiniImage = FilterEffectGetImage(aMiniImage, FilterEffect::FILTER_EFFECT_WASHED_OUT);
+            TodDrawImageScaledF(&aSeedG, aMiniImage, thePosX - 22.0f * aSeedG.mScaleX,
+                thePosY - 26.0f * aSeedG.mScaleY, 0.1f * aSeedG.mScaleX, 0.1f * aSeedG.mScaleY);
+        }
+        else if (aSeedType == SeedType::SEED_GIANT_WALLNUT)
         {
             aSeedG.mScaleX *= 1.4f;
             aSeedG.mScaleY *= 1.4f;
@@ -4736,6 +4828,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     ProjectileType aProjectileType;
     switch (mSeedType)
     {
+    case SeedType::SEED_MINI_PEASHOOTER:
+        aProjectileType = ProjectileType::PROJECTILE_MINI_PEA;
+        break;
     case SeedType::SEED_FIREPEA:
         aProjectileType = ProjectileType::PROJECTILE_FIREBALL;
         break;
@@ -4846,12 +4941,20 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginX = mX + 12;
         aOriginY = mY - 56;
     }
-    else if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
+    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
     {
         int aOffsetX, aOffsetY;
         GetPeaHeadOffset(aOffsetX, aOffsetY);
         aOriginX = mX + aOffsetX + 24;
         aOriginY = mY + aOffsetY - 33;
+        if (mSeedType == SeedType::SEED_MINI_PEASHOOTER)
+        {
+            // Start the recoil on the same tick as the pea, and use the same
+            // head displacement for drawing and the projectile origin.
+            mStateCountdown = 10;
+            aOriginX = mX + 62 + (int)GetMiniPeashooterHeadOffset(this);
+            aOriginY = mY - 3 + (int)PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
+        }
     }
     else if (mSeedType == SeedType::SEED_LEFTPEATER)
     {
@@ -5062,7 +5165,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
         bool needPortalCheck = false;
         if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT)
         {
-            if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_CACTUS || mSeedType == SeedType::SEED_FIRECACTUS ||
+            if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_CACTUS || mSeedType == SeedType::SEED_FIRECACTUS ||
                 mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
             {
                 needPortalCheck = true;

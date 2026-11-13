@@ -2626,6 +2626,9 @@ int LawnApp::GetSeedsAvailable()
 
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
+	if (theSeedType == SeedType::SEED_MINI_PEASHOOTER)
+		return HasSeedType(SeedType::SEED_PEASHOOTER);
+
 	if (theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
 		return GetSeedsAvailable() > (int)SeedType::SEED_MELONPULT + 1;
 
