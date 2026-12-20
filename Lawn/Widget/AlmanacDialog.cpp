@@ -1,3 +1,4 @@
+#include <vector>
 #include "../Board.h"
 #include "../Plant.h"
 #include "../Zombie.h"
@@ -24,6 +25,51 @@ const Rect cZombieClipRect = Rect(0, zombieHeight + zombieOffsetY, BOARD_WIDTH, 
 const int seedPacketRows = 8;
 const int seedPacketHeight = SEED_PACKET_HEIGHT + 8;
 const int zombieRows = 5;
+
+// Same order as the seed chooser: the acquisition order of gPlantDefs in Plant.cpp.
+// Imitater is listed but drawn in its own corner slot instead of the grid.
+// Minigame/debug-only plants are left out, and Winter Melon (made by planting the
+// Ice Upgrade on a Melon-pult) is listed with the other upgrade results.
+static const std::vector<SeedType> cAlmanacSeeds = []
+{
+	std::vector<SeedType> aOrder;
+	for (const PlantDefinition& aDef : gPlantDefs)
+	{
+		switch (aDef.mSeedType)
+		{
+		case SeedType::SEED_FROSTSTARFRUIT:
+		case SeedType::SEED_EXPLODE_O_NUT:
+		case SeedType::SEED_GIANT_WALLNUT:
+		case SeedType::SEED_SPROUT:
+		case SeedType::SEED_LEFTPEATER:
+		case SeedType::SEED_WINTERMELON:
+			break;
+		case SeedType::SEED_ICEFUMESHROOM:
+			aOrder.push_back(aDef.mSeedType);
+			aOrder.push_back(SeedType::SEED_WINTERMELON);
+			break;
+		default:
+			aOrder.push_back(aDef.mSeedType);
+			break;
+		}
+	}
+	return aOrder;
+}();
+static const int cAlmanacGridCount = (int)cAlmanacSeeds.size() - 1;
+
+// Position of theSeedType in the grid, skipping the Imitater; -1 if the almanac does not list it.
+static int GetAlmanacSeedSlot(SeedType theSeedType)
+{
+	int aSlot = 0;
+	for (SeedType aSeedType : cAlmanacSeeds)
+	{
+		if (aSeedType == theSeedType)
+			return aSlot;
+		if (aSeedType != SeedType::SEED_IMITATER)
+			aSlot++;
+	}
+	return -1;
+}
 const char* weirdCharacters[WEIRD_CHARACTERS_COUNT] = 
 {
 	"�"
@@ -174,6 +220,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosX = ALMANAC_PLANT_POSITION_X;
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
+	else if (mSelectedSeed == SEED_LUMINOUSSHROOM)	aPosY += 18;
 	else if (mSelectedSeed == SEED_COBCANNON)		aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
 	else if (mSelectedSeed == SEED_INSTANT_COFFEE)	aPosY += 20;
@@ -264,7 +311,7 @@ void AlmanacDialog::Update()
 
 	if (mOpenPage == ALMANAC_PAGE_PLANTS)
 	{
-		mMaxScrollPosition = seedPacketHeight * ((cSeedClipRect.mHeight % SEED_PACKET_HEIGHT == 0 ? 1 : 0) - (cSeedClipRect.mHeight / seedPacketHeight) + ((NUM_SEEDS_IN_CHOOSER - 2) / seedPacketRows));
+		mMaxScrollPosition = seedPacketHeight * ((cSeedClipRect.mHeight % SEED_PACKET_HEIGHT == 0 ? 1 : 0) - (cSeedClipRect.mHeight / seedPacketHeight) + ((cAlmanacGridCount - 1) / seedPacketRows));
 		float aScrollSpeed = mBaseScrollSpeed + abs(mScrollAmount) * mScrollAccel;
 		mScrollPosition = ClampFloat(mScrollPosition += mScrollAmount * aScrollSpeed, 0, mMaxScrollPosition);
 		mScrollAmount *= (1.0f - mScrollAccel);
@@ -351,10 +398,8 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
 	TodDrawString(g, _S("[SUBURBAN_ALMANAC_PLANTS]"), BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DS_ALIGN_CENTER);
 	SeedType aSeedMouseOn = SeedHitTest(mLastMouseX, mLastMouseY);
-	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEEDS_IN_CHOOSER; aSeedType = (SeedType)(aSeedType + 1))
+	for (SeedType aSeedType : cAlmanacSeeds)
 	{
-		if (aSeedType == SeedType::SEED_FROSTSTARFRUIT || aSeedType == SeedType::SEED_CHOMPER)
-			continue;
 		int aPosX, aPosY;
 		GetSeedPosition(aSeedType, aPosX, aPosY);
 		PlantDefinition& aPlantDef = GetPlantDefinition(aSeedType);
@@ -385,7 +430,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	}
 	g->ClearClipRect();
 	if (mSelectedSeed == SeedType::SEED_LILYPAD || mSelectedSeed == SeedType::SEED_TANGLEKELP || 
-		mSelectedSeed == SeedType::SEED_CATTAIL || mSelectedSeed == SeedType::SEED_SEASHROOM)
+		mSelectedSeed == SeedType::SEED_CATTAIL || mSelectedSeed == SeedType::SEED_SEASHROOM || mSelectedSeed == SeedType::SEED_PEACAT)
 	{
 		bool aNight = mSelectedSeed == SeedType::SEED_SEASHROOM;
 		g->DrawImage(aNight ? Sexy::IMAGE_ALMANAC_GROUNDNIGHTPOOL : Sexy::IMAGE_ALMANAC_GROUNDPOOL, 521, 107);
@@ -691,37 +736,30 @@ void AlmanacDialog::Draw(Graphics* g)
 
 void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 {
-	SeedType aPlantIndex = theSeedType;
-	if (aPlantIndex == SeedType::SEED_PLANTERNNUT)
-		aPlantIndex = (SeedType)(SeedType::SEED_GATLINGPEA + 1);
-	else if (aPlantIndex == SeedType::SEED_PUFFPULT)
-		aPlantIndex = (SeedType)(SeedType::SEED_GATLINGPEA + 2);
-	else if (aPlantIndex == SeedType::SEED_ICEFUMESHROOM)
-		aPlantIndex = (SeedType)(SeedType::SEED_GATLINGPEA + 3);
-	else if (aPlantIndex == SeedType::SEED_DEFLECTORNUT)
-		aPlantIndex = (SeedType)(SeedType::SEED_GATLINGPEA + 4);
-	if (aPlantIndex > SeedType::SEED_IMITATER)
-		aPlantIndex = (SeedType)(aPlantIndex - 1);
-
-	if (aPlantIndex == SeedType::SEED_IMITATER)
-		x = 20, y = 23;
-	else
+	if (theSeedType == SeedType::SEED_IMITATER)
 	{
-		int aFinalSeedType = aPlantIndex;
-		int width = SEED_PACKET_WIDTH + 2;
-		int offsetY = 14;
-		x = aFinalSeedType % seedPacketRows * width + (width / 2);
-		y = aFinalSeedType / seedPacketRows * seedPacketHeight + (seedPacketHeight + offsetY) - mScrollPosition;
+		x = 20, y = 23;
+		return;
 	}
+
+	int aSlot = GetAlmanacSeedSlot(theSeedType);
+	if (aSlot < 0)
+	{
+		x = y = 0;
+		return;
+	}
+	int width = SEED_PACKET_WIDTH + 2;
+	int offsetY = 14;
+	x = aSlot % seedPacketRows * width + (width / 2);
+	y = aSlot / seedPacketRows * seedPacketHeight + (seedPacketHeight + offsetY) - mScrollPosition;
 }
 
 SeedType AlmanacDialog::SeedHitTest(int x, int y)
 {
 	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
 	{
-		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEEDS_IN_CHOOSER; aSeedType = (SeedType)(aSeedType + 1))
+		for (SeedType aSeedType : cAlmanacSeeds)
 		{
-			PlantDefinition& aPlantDef = GetPlantDefinition(aSeedType);
 			if (mApp->SeedTypeAvailable(aSeedType))
 			{
 				int aSeedX, aSeedY;

@@ -173,6 +173,7 @@ public:
 	AdviceType						mHelpIndex;												
 	bool							mFinalBossKilled;										
 	bool							mShowShovel;											
+	int								mGloveCooldown;											// ticks until the glove can move another plant
 	int								mCoinBankFadeCount;										
 	DebugTextMode					mDebugTextMode;											
 	bool							mLevelComplete;											
@@ -419,6 +420,13 @@ public:
 	/*inline*/ void					PutZombieInWave(ZombieType theZombieType, int theWaveNumber, ZombiePicker* theZombiePicker);
 	/*inline*/ void					PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker);
 	Rect							GetShovelButtonRect();
+	bool							ShowGlove();
+	Rect							GetGloveButtonRect();
+	void							DrawGlove(Graphics* g);
+	bool							IsMovingPlantWithGlove();
+	bool							CanGlovePickUp(Plant* thePlant);
+	PlantingReason					CanGloveMovePlantTo(Plant* thePlant, int theGridX, int theGridY);
+	void							GloveMovePlant(Plant* thePlant, int theGridX, int theGridY);
 	void							GetZenButtonRect(GameObjectType theObjectType, Rect& theRect);
 	Plant*							NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
 	void							DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant);

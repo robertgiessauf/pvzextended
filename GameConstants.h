@@ -28,7 +28,18 @@ const int			ADVENTURE_AREAS = 6;
 const int			LEVELS_PER_AREA = 10;
 const int           NUM_LEVELS = ADVENTURE_AREAS * LEVELS_PER_AREA;
 const int			FINAL_LEVEL = NUM_LEVELS;
-const int           LAST_ADVENTURE_PLANT_REWARD_LEVEL = 52;
+// The last normal plant (Melon-pult) is awarded after 5-8; later levels drop a money bag.
+// Update this whenever plants move into or out of the normal adventure order.
+const int           LAST_ADVENTURE_PLANT_REWARD_LEVEL = 48;
+// 1-6 awards the glove instead of a plant. The glove moves a plant to another square
+// and then needs GLOVE_COOLDOWN ticks (100 per second) before it can be used again.
+const int           GLOVE_AWARD_LEVEL = 6;
+const int           GLOVE_COOLDOWN = 1500;
+// Special plants run from here to the end of SeedType. They are awarded in that order,
+// on top of the normal plant, after the sub-levels listed in LawnApp.cpp.
+const SeedType      FIRST_SPECIAL_SEED = SeedType::SEED_MINI_PEASHOOTER;
+// How long (ticks, 100 per second) a Luminous-shroom leaves ghost zombies exposed.
+const int           LUMINOUS_SHROOM_EXPOSE_TIME = 1000;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;

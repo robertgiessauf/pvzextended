@@ -35,6 +35,14 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool hasAchiev
     TodLoadResources("DelayLoad_Achievements");
 
     int aLevel = mApp->mPlayerInfo->mLevel;
+    mShowingSpecialSeed = false;
+    mSpecialSeed = SEED_NONE;
+    if (mAwardType == AWARD_FORLEVEL && mApp->IsFirstTimeAdventureMode() && !mApp->mPlayedQuickplay)
+        mSpecialSeed = LawnApp::GetSpecialSeedForLevel(aLevel - 1);
+    // Past the last normal plant there is nothing else to show, so open on the special plant.
+    if (mSpecialSeed != SEED_NONE && aLevel - 1 > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
+        mShowingSpecialSeed = true;
+
     if (mAwardType == AWARD_CREDITS_ZOMBIENOTE)
     {
         TodLoadResources("DelayLoad_Background6");
@@ -240,17 +248,17 @@ void AwardScreen::DrawBottom(Graphics* g, SexyString theTitle, SexyString theAwa
 
 void AwardScreen::DrawAwardSeed(Graphics* g)
 {
-    SeedType aSeedType = LawnApp::GetBonusAwardSeed(mApp->mGameMode);
+    SeedType aSeedType = mShowingSpecialSeed ? mSpecialSeed : LawnApp::GetBonusAwardSeed(mApp->mGameMode);
     if (aSeedType == SEED_NONE)
         aSeedType = mApp->GetAwardSeedForLevel(mApp->mPlayerInfo->mLevel - 1);
     SexyString aAward = Plant::GetNameString(aSeedType, SEED_NONE);
     SexyString aMessage;
-    if (mApp->IsTrialStageLocked() && aSeedType >= SEED_SQUASH && aSeedType != SEED_TANGLEKELP &&
+    if (mApp->IsTrialStageLocked() && !mShowingSpecialSeed && aSeedType >= SEED_SQUASH && aSeedType != SEED_TANGLEKELP &&
         mApp->mGameMode != GAMEMODE_BONUS_FIRE_UPGRADE && mApp->mGameMode != GAMEMODE_BONUS_SNOW_UPGRADE)
         aMessage = _S("[AVAILABLE_IN_FULL_VERSION]");
     else
         aMessage = Plant::GetToolTip(aSeedType);
-    DrawBottom(g, _S("[NEW_PLANT]"), aAward, aMessage);
+    DrawBottom(g, mShowingSpecialSeed ? _S("[NEW_SPECIAL_PLANT]") : _S("[NEW_PLANT]"), aAward, aMessage);
 
     g->SetScale(2, 2, 350, 129);
     DrawSeedPacket(g, 350, 129, aSeedType, SEED_NONE, 0, 255, true, false);
@@ -316,10 +324,20 @@ void AwardScreen::Draw(Graphics* g)
                 g->DrawImage(Sexy::IMAGE_TROPHY_HI_RES, BOARD_WIDTH / 2 - Sexy::IMAGE_TROPHY_HI_RES->mWidth / 2, 137);
             }
         }
+        else if (mShowingSpecialSeed)
+        {
+            DrawAwardSeed(g);
+        }
         else if (aLevel == 5)
         {
             DrawBottom(g, _S("[GOT_SHOVEL]"), _S("[SHOVEL]"), _S("[SHOVEL_DESCRIPTION]"));
             g->DrawImage(Sexy::IMAGE_SHOVEL_HI_RES, BOARD_WIDTH / 2 - Sexy::IMAGE_SHOVEL_HI_RES->mWidth / 2, 137);
+        }
+        else if (aLevel == GLOVE_AWARD_LEVEL + 1)
+        {
+            DrawBottom(g, _S("[GOT_GLOVE]"), _S("[GLOVE]"), _S("[GLOVE_DESCRIPTION]"));
+            const int aSize = 160;
+            g->DrawImage(Sexy::IMAGE_ZEN_GARDENGLOVE, BOARD_WIDTH / 2 - aSize / 2, 140, aSize, aSize);
         }
         else if (aLevel == 10)
         {
@@ -447,7 +465,7 @@ void AwardScreen::Draw(Graphics* g)
         else
             mStartButton->SetLabel("[NEXT_LEVEL_BUTTON]");
 
-        if (mApp->HasFinishedAdventure())
+        if (mApp->HasFinishedAdventure() || (mSpecialSeed != SEED_NONE && !mShowingSpecialSeed))
         {
             mStartButton->SetLabel("[CONTINUE_BUTTON]");
         }
@@ -630,6 +648,12 @@ void AwardScreen::StartButtonPressed()
         }
         else
             StartSounds();
+        return;
+    }
+    if (mSpecialSeed != SEED_NONE && !mShowingSpecialSeed)
+    {
+        mShowingSpecialSeed = true;
+        mFadeInCounter = 180;
         return;
     }
     ExitScreen();

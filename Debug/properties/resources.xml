@@ -290,6 +290,7 @@
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="GHOST_ZOMBIE_FOG" path="GhostZombie_fog" />
 <Image id="GHOST_ZOMBIE_LOWER_FOG" path="GhostZombie_lowerfog" />
+<Image id="GHOST_ZOMBIE_TAIL" path="GhostZombie_tail" />
 
 <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
   

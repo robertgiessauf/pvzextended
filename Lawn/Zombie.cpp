@@ -112,6 +112,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mShieldRecoilCounter = 0;
     mChilledCounter = 0;
     mIceTrapCounter = 0;
+    mGhostExposedCounter = 0;
     mButteredCounter = 0;
     mMindControlled = false;
     mBlowingAway = false;
@@ -800,7 +801,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
         ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName("Zombie_body");
         Reanimation* aHeadReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_WALLNUT);
         aHeadReanim->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-        aHeadReanim->mColorOverride = Color(255, 120, 112, 255);
+        aHeadReanim->mColorOverride = ZOMBIE_EXPLODONUT_HEAD_TINT;
         mSpecialHeadReanimID = mApp->ReanimationGetID(aHeadReanim);
         AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
         aBodyReanim->mFrameBasePose = 0;
@@ -1044,6 +1045,79 @@ void Zombie::SetupReanimLayers(Reanimation* aReanim, ZombieType theZombieType)
     else if (theZombieType == ZombieType::ZOMBIE_DUCKY_TUBE)
     {
         aReanim->AssignRenderGroupToPrefix("Zombie_duckytube", RENDER_GROUP_NORMAL);
+    }
+    else if (theZombieType == ZombieType::ZOMBIE_GHOST)
+    {
+        // No legs or feet: DrawGhostTail draws a wispy tail in their place.
+        aReanim->AssignRenderGroupToPrefix("Zombie_innerleg", RENDER_GROUP_HIDDEN);
+        aReanim->AssignRenderGroupToPrefix("Zombie_outerleg", RENDER_GROUP_HIDDEN);
+    }
+}
+
+// Draws the ghost zombie's tail (IMAGE_GHOST_ZOMBIE_TAIL) hanging from under its jacket. The tail
+// follows the "Zombie_body" track, so it leans, bobs and falls over with the body, and sways with
+// theSwayTime. Draw it before the body reanim so it sits behind the jacket.
+void Zombie::DrawGhostTail(Graphics* g, Reanimation* theBodyReanim, float theSwayTime)
+{
+    Image* aTailImage = IMAGE_GHOST_ZOMBIE_TAIL;
+    if (aTailImage == nullptr || theBodyReanim == nullptr || theBodyReanim->mDead)
+        return;
+
+    // Where the tail hangs from, in Zombie_body image pixels (roughly the hips, under the jacket).
+    const float cAnchorBodyX = 31.0f;
+    const float cAnchorBodyY = 48.0f;
+    // The same point in GhostZombie_tail.png pixels (the top centre of the tail).
+    const float cAnchorTailX = 48.0f;
+    const float cAnchorTailY = 19.0f;
+    // The tail image is painted at twice the body image's resolution.
+    const float cTailScale = 0.5f;
+
+    int aBodyTrackIndex = theBodyReanim->FindTrackIndex("Zombie_body");
+    ReanimatorTransform aBodyTransform;
+    theBodyReanim->GetCurrentTransform(aBodyTrackIndex, &aBodyTransform);
+    if (FloatRoundToInt(aBodyTransform.mFrame) < 0 || theBodyReanim->mTrackInstances[aBodyTrackIndex].mRenderGroup == RENDER_GROUP_HIDDEN)
+        return;
+
+    Color aColor = theBodyReanim->mColorOverride;
+    if (g->GetColorizeImages())
+    {
+        aColor = ColorsMultiply(aColor, g->GetColor());
+    }
+    aColor.mAlpha = ClampInt(FloatRoundToInt(aBodyTransform.mAlpha * aColor.mAlpha), 0, 255);
+    if (aColor.mAlpha <= 0)
+        return;
+
+    // Tail image (centred) -> body image pixels: scale, then shear so the tip sways while the top stays put.
+    float aSway = 0.14f * sin(theSwayTime * 0.06f);
+    float aStretch = 1.0f + 0.03f * sin(theSwayTime * 0.06f + 1.3f);
+    float aScaleY = cTailScale * aStretch;
+    float aCenterOffsetX = aTailImage->GetWidth() * 0.5f - cAnchorTailX;
+    float aCenterOffsetY = aTailImage->GetHeight() * 0.5f - cAnchorTailY;
+    SexyMatrix3 aTailMatrix;
+    aTailMatrix.m00 = cTailScale;
+    aTailMatrix.m01 = aSway * aScaleY;
+    aTailMatrix.m02 = cAnchorBodyX + cTailScale * aCenterOffsetX + aSway * aScaleY * aCenterOffsetY;
+    aTailMatrix.m10 = 0.0f;
+    aTailMatrix.m11 = aScaleY;
+    aTailMatrix.m12 = cAnchorBodyY + aScaleY * aCenterOffsetY;
+    aTailMatrix.m20 = 0.0f;
+    aTailMatrix.m21 = 0.0f;
+    aTailMatrix.m22 = 1.0f;
+
+    // Body image pixels -> screen, the same way Reanimation::DrawTrack places the body.
+    SexyMatrix3 aBodyMatrix;
+    Reanimation::MatrixFromTransform(aBodyTransform, aBodyMatrix);
+    SexyMatrix3Multiply(aBodyMatrix, theBodyReanim->mOverlayMatrix, aBodyMatrix);
+    SexyMatrix3Multiply(aTailMatrix, aBodyMatrix, aTailMatrix);
+    SexyMatrix3Translation(aTailMatrix, g->mTransX - 0.5f, g->mTransY - 0.5f);
+
+    Rect aSrcRect(0, 0, aTailImage->GetWidth(), aTailImage->GetHeight());
+    TodBltMatrix(g, aTailImage, aTailMatrix, g->mClipRect, aColor, g->mDrawMode, aSrcRect);
+    if (theBodyReanim->mEnableExtraAdditiveDraw)
+    {
+        Color aAdditiveColor = theBodyReanim->mExtraAdditiveColor;
+        aAdditiveColor.mAlpha = ColorComponentMultiply(aAdditiveColor.mAlpha, aColor.mAlpha);
+        TodBltMatrix(g, aTailImage, aTailMatrix, g->mClipRect, aAdditiveColor, Graphics::DRAWMODE_ADDITIVE, aSrcRect);
     }
 }
 
@@ -4648,6 +4722,10 @@ void Zombie::UpdatePlaying()
             UpdateAnimSpeed();
         }
     }
+    if (mGhostExposedCounter > 0)
+    {
+        mGhostExposedCounter--;
+    }
     if (mButteredCounter > 0)
     {
         mButteredCounter--;
@@ -5307,16 +5385,6 @@ void Zombie::UpdateReanim()
     if (aBodyReanim == nullptr || aBodyReanim->mDead)
         return;
 
-    if (mZombieType == ZombieType::ZOMBIE_GHOST)
-    {
-        aBodyReanim->GetTrackInstanceByName("Zombie_innerleg_upper")->mTrackColor = Color(255, 255, 255, 200);
-        aBodyReanim->GetTrackInstanceByName("Zombie_outerleg_upper")->mTrackColor = Color(255, 255, 255, 200);
-        aBodyReanim->GetTrackInstanceByName("Zombie_innerleg_lower")->mTrackColor = Color(255, 255, 255, 60);
-        aBodyReanim->GetTrackInstanceByName("Zombie_outerleg_lower")->mTrackColor = Color(255, 255, 255, 60);
-        aBodyReanim->GetTrackInstanceByName("Zombie_innerleg_foot")->mTrackColor = Color(255, 255, 255, 0);
-        aBodyReanim->GetTrackInstanceByName("Zombie_outerleg_foot")->mTrackColor = Color(255, 255, 255, 0);
-    }
-
     if (mZombieType == ZombieType::ZOMBIE_CATAPULT)
     {
         if (GetBodyDamageIndex() == 2 || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
@@ -5426,6 +5494,17 @@ void Zombie::UpdateReanim()
 
     aBodyReanim->Update();
     aBodyReanim->PropogateColorToAttachments();
+
+    // Propagation overwrites the head's color with the body's; re-apply the red tint on top
+    // so chill, mind control, burn and fade still show through.
+    if (mZombieType == ZombieType::ZOMBIE_EXPLODONUT_HEAD)
+    {
+        Reanimation* aHeadReanim = mApp->ReanimationTryToGet(mSpecialHeadReanimID);
+        if (aHeadReanim)
+        {
+            aHeadReanim->mColorOverride = ColorsMultiply(aBodyReanim->mColorOverride, ZOMBIE_EXPLODONUT_HEAD_TINT);
+        }
+    }
 }
 
 void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theBeforeZombie)
@@ -5746,6 +5825,13 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aColorOverride = Color(255, 255, 255, anOpacity);
         aExtraAdditiveColor = Color::Black;
         aEnableExtraAdditiveDraw = false;
+        if (mGhostExposedCounter > 0)
+        {
+            // Golden glow while lit up by a Luminous-shroom, fading out over the last second.
+            int aGlow = TodAnimateCurve(100, 0, mGhostExposedCounter, 90, 0, TodCurves::CURVE_LINEAR);
+            aExtraAdditiveColor = Color(255, 220, 110, aGlow * aFadeAlpha / 255);
+            aEnableExtraAdditiveDraw = true;
+        }
     }
     else if (mMindControlled)
     {
@@ -5777,29 +5863,9 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     aBodyReanim->mExtraAdditiveColor = aExtraAdditiveColor;
     aBodyReanim->mEnableExtraAdditiveDraw = aEnableExtraAdditiveDraw;
 
-    const bool aGhostIsHovering = mZombieType == ZombieType::ZOMBIE_GHOST &&
-        mZombiePhase != ZombiePhase::PHASE_ZOMBIE_DYING &&
-        mZombiePhase != ZombiePhase::PHASE_ZOMBIE_BURNED &&
-        mZombiePhase != ZombiePhase::PHASE_ZOMBIE_MOWERED;
-    const float aGhostHoverOffset = aGhostIsHovering ? 8.0f + 3.0f * sin(mZombieAge * 0.04f) : 0.0f;
-    auto DrawGhostFog = [&](int theOpacity)
+    if (mZombieType == ZombieType::ZOMBIE_GHOST)
     {
-        const float aFogWidth = 150.0f;
-        const float aFogHeight = aFogWidth * IMAGE_GHOST_ZOMBIE_FOG->GetHeight() / IMAGE_GHOST_ZOMBIE_FOG->GetWidth();
-        g->SetColorizeImages(true);
-        g->SetColor(Color(255, 255, 255, theOpacity * aFadeAlpha / 255));
-        TodDrawImageScaledF(g, IMAGE_GHOST_ZOMBIE_FOG,
-            theDrawPos.mImageOffsetX - 30.0f,
-            theDrawPos.mImageOffsetY + theDrawPos.mBodyY + 115.0f - aFogHeight - aGhostHoverOffset,
-            aFogWidth / IMAGE_GHOST_ZOMBIE_FOG->GetWidth(),
-            aFogHeight / IMAGE_GHOST_ZOMBIE_FOG->GetHeight());
-        g->SetColorizeImages(false);
-        g->SetColor(Color::White);
-    };
-
-    if (aGhostIsHovering)
-    {
-        DrawGhostFog(IsGhostExposed() ? 210 : 190);
+        DrawGhostTail(g, aBodyReanim, mZombieAge);
     }
 
     if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
@@ -5819,26 +5885,6 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     else
     {
         aBodyReanim->DrawRenderGroup(g, theBaseRenderGroup);
-    }
-
-    if (aGhostIsHovering)
-    {
-        DrawGhostFog(IsGhostExposed() ? 100 : 80);
-
-        // Draw an opaque foreground veil over the feet so they dissolve into
-        // the ghost's fog instead of remaining readable as shoes.
-        const float aLowerFogWidth = 155.0f;
-        const float aLowerFogHeight = aLowerFogWidth * IMAGE_GHOST_ZOMBIE_LOWER_FOG->GetHeight() /
-            IMAGE_GHOST_ZOMBIE_LOWER_FOG->GetWidth();
-        g->SetColorizeImages(true);
-        g->SetColor(Color(255, 255, 255, 245 * aFadeAlpha / 255));
-        TodDrawImageScaledF(g, IMAGE_GHOST_ZOMBIE_LOWER_FOG,
-            theDrawPos.mImageOffsetX - 32.5f,
-            theDrawPos.mImageOffsetY + theDrawPos.mBodyY + 43.0f - aGhostHoverOffset,
-            aLowerFogWidth / IMAGE_GHOST_ZOMBIE_LOWER_FOG->GetWidth(),
-            aLowerFogHeight / IMAGE_GHOST_ZOMBIE_LOWER_FOG->GetHeight());
-        g->SetColorizeImages(false);
-        g->SetColor(Color::White);
     }
 
     if (mShieldType != ShieldType::SHIELDTYPE_NONE)
@@ -6455,7 +6501,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
         {
             return false;
         }
-        if (thePlant->mSeedType == SeedType::SEED_DOOMSHROOM || thePlant->mSeedType == SeedType::SEED_ICESHROOM)
+        if (thePlant->mSeedType == SeedType::SEED_DOOMSHROOM || thePlant->mSeedType == SeedType::SEED_ICESHROOM || thePlant->mSeedType == SeedType::SEED_LUMINOUSSHROOM)
         {
             return thePlant->mIsAsleep;
         }
@@ -7138,6 +7184,7 @@ void Zombie::EatPlant(Plant* thePlant)
         thePlant->mSeedType == SeedType::SEED_CHERRYBOMB || 
         thePlant->mSeedType == SeedType::SEED_DOOMSHROOM ||
         thePlant->mSeedType == SeedType::SEED_ICESHROOM || 
+        thePlant->mSeedType == SeedType::SEED_LUMINOUSSHROOM || 
         thePlant->mSeedType == SeedType::SEED_HYPNOSHROOM || 
         thePlant->mState == PlantState::STATE_FLOWERPOT_INVULNERABLE ||
         thePlant->mState == PlantState::STATE_LILYPAD_INVULNERABLE || 
@@ -7298,6 +7345,10 @@ bool Zombie::TrySpawnLevelAward()
         else if (mBoard->mLevel == 4)
         {
             aCoinType = CoinType::COIN_SHOVEL;
+        }
+        else if (mBoard->mLevel == GLOVE_AWARD_LEVEL)
+        {
+            aCoinType = CoinType::COIN_GLOVE;
         }
         else if (mBoard->mLevel == 14)
         {
@@ -8319,6 +8370,10 @@ bool Zombie::IsGhostExposed()
 {
     if (mZombieType != ZombieType::ZOMBIE_GHOST || mBoard == nullptr)
         return false;
+
+    // Lit up by a Luminous-shroom.
+    if (mGhostExposedCounter > 0)
+        return true;
 
     Rect aZombieRect = GetZombieRect();
     int aZombieCenterX = aZombieRect.mX + aZombieRect.mWidth / 2;

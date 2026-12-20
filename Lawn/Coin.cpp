@@ -132,6 +132,12 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         mHeight = IMAGE_SHOVEL->GetCelHeight();
         mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
     }
+    else if (mType == CoinType::COIN_GLOVE)
+    {
+        mWidth = IMAGE_ZEN_GARDENGLOVE->GetCelWidth();
+        mHeight = IMAGE_ZEN_GARDENGLOVE->GetCelHeight();
+        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
+    }
     else if (mType == CoinType::COIN_CARKEYS)
     {
         mWidth = IMAGE_CARKEYS->GetCelWidth();
@@ -192,7 +198,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
                 SeedType::SEED_SUNFLOWER,
                 SeedType::SEED_CHERRYBOMB,
                 SeedType::SEED_WALLNUT,
-                SeedType::SEED_FIREPEA,
+                SeedType::SEED_REPEATER,
                 SeedType::SEED_POTATOMINE,
                 SeedType::SEED_SNOWPEA,
                 SeedType::SEED_CHOMPER
@@ -335,6 +341,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
             mType == CoinType::COIN_USABLE_SEED_PACKET || 
             mType == CoinType::COIN_TROPHY || 
             mType == CoinType::COIN_SHOVEL || 
+            mType == CoinType::COIN_GLOVE || 
             mType == CoinType::COIN_CARKEYS || 
             mType == CoinType::COIN_ALMANAC || 
             mType == CoinType::COIN_VASE || 
@@ -938,6 +945,10 @@ void Coin::Draw(Graphics* g)
         aOffsetX -= 5.0f;
         aDrawScale *= 0.6f;
     }
+    else if (mType == CoinType::COIN_GLOVE)
+    {
+        aImage = IMAGE_ZEN_GARDENGLOVE;
+    }
     else if (mType == CoinType::COIN_SHOVEL)
     {
         aImage = IMAGE_SHOVEL_HI_RES;
@@ -1189,6 +1200,10 @@ void Coin::Collect()
         else if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel == 4)
         {
             mApp->PlaySample(SOUND_SHOVEL);
+        }
+        else if (mType == CoinType::COIN_GLOVE)
+        {
+            mApp->PlaySample(SOUND_TAP2);
         }
         else if (mApp->IsFirstTimeAdventureMode() && (mBoard->mLevel == 24 || mBoard->mLevel == 34 || mBoard->mLevel == 44))
         {
@@ -1457,6 +1472,7 @@ bool Coin::IsLevelAward()
         mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || 
         mType == CoinType::COIN_AWARD_GOLD_SUNFLOWER || 
         mType == CoinType::COIN_SHOVEL || 
+        mType == CoinType::COIN_GLOVE || 
         mType == CoinType::COIN_CARKEYS || 
         mType == CoinType::COIN_ALMANAC || 
         mType == CoinType::COIN_VASE || 

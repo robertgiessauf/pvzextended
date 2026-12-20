@@ -34,6 +34,7 @@ constexpr const float CHILLED_SPEED_FACTOR = 0.4f;
 constexpr const float CLIP_HEIGHT_LIMIT = -100.0f;
 constexpr const float CLIP_HEIGHT_OFF = -200.0f;
 const Color ZOMBIE_MINDCONTROLLED_COLOR = Color(128, 0, 192, 255);
+const Color ZOMBIE_EXPLODONUT_HEAD_TINT = Color(255, 120, 112, 255);
 
 enum ZombieAttackType
 {
@@ -119,6 +120,7 @@ public:
     int                             mChilledCounter;                            
     int                             mButteredCounter;                           
     int                             mIceTrapCounter;                            
+    int                             mGhostExposedCounter;                       // ticks left of a Luminous-shroom flash
     bool                            mMindControlled;                            
     bool                            mBlowingAway;                               
     bool                            mHasHead;                                   
@@ -292,6 +294,7 @@ public:
     void                            DragUnder();
     static /*inline*/ void          SetupDoorArms(Reanimation* aReanim, bool theShow);
     static void                     SetupReanimLayers(Reanimation* aReanim, ZombieType theZombieType);
+    static void                     DrawGhostTail(Graphics* g, Reanimation* theBodyReanim, float theSwayTime);
     /*inline*/ bool                 IsOnBoard();
     void                            DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos);
     bool                            IsImmobilizied();

@@ -147,6 +147,7 @@ Board::Board(LawnApp* theApp)
 	mDaisyMode = mApp->mDaisyMode;
 	mSukhbirMode = mApp->mSukhbirMode;
 	mShowShovel = false;
+	mGloveCooldown = 0;
 	mToolTip = new ToolTipWidget();
 	mDebugFont = new SysFont("Arial Unicode MS", 10, true, false, false);
 	mAdvice = new MessageWidget(mApp);
@@ -1313,6 +1314,180 @@ Rect Board::GetShovelButtonRect()
 	return aRect;
 }
 
+// The glove sits next to the shovel and is shown wherever the shovel is, except in levels
+// where moving plants would break the rules of the level.
+bool Board::ShowGlove()
+{
+	return mShowShovel && mApp->HasGlove() &&
+		mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN &&
+		mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM &&
+		mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_COLUMN &&
+		!mApp->IsWallnutBowlingLevel() &&
+		!mApp->IsSlotMachineLevel() &&
+		!mApp->IsSquirrelLevel();
+}
+
+// Right of the shovel; with a wide seed bank there is no room before the menu button,
+// so it goes below the shovel instead.
+Rect Board::GetGloveButtonRect()
+{
+	Rect aRect = GetShovelButtonRect();
+	aRect.mWidth = Sexy::IMAGE_SHOVELBANK->GetWidth();
+	aRect.mHeight = Sexy::IMAGE_SHOVELBANK->GetHeight();
+	if (aRect.mX + 2 * aRect.mWidth <= mMenuButton->mX)
+	{
+		aRect.mX += aRect.mWidth;
+	}
+	else
+	{
+		aRect.mY += aRect.mHeight;
+	}
+	return aRect;
+}
+
+bool Board::IsMovingPlantWithGlove()
+{
+	return mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN;
+}
+
+bool Board::CanGlovePickUp(Plant* thePlant)
+{
+	if (thePlant == nullptr || thePlant->mDead || thePlant->NotOnGround() || thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
+		return false;
+
+	// Plants that hold others up, span two squares or are only there for a moment stay put.
+	switch (thePlant->mSeedType)
+	{
+	case SeedType::SEED_LILYPAD:
+	case SeedType::SEED_FLOWERPOT:
+	case SeedType::SEED_COBCANNON:
+	case SeedType::SEED_IMITATER:
+	case SeedType::SEED_INSTANT_COFFEE:
+	case SeedType::SEED_GRAVEBUSTER:
+	case SeedType::SEED_ICE_GRAVEBUSTER:
+		return false;
+	default:
+		break;
+	}
+	if (Plant::IsFlying(thePlant->mSeedType) || thePlant->mDoSpecialCountdown > 0)
+		return false;
+
+	// Not in the middle of an attack.
+	switch (thePlant->mState)
+	{
+	case PlantState::STATE_DOINGSPECIAL:
+	case PlantState::STATE_SQUASH_LOOK:
+	case PlantState::STATE_SQUASH_PRE_LAUNCH:
+	case PlantState::STATE_CHOMPER_BITING:
+	case PlantState::STATE_CHOMPER_BITING_GOT_ONE:
+	case PlantState::STATE_CHOMPER_BITING_MISSED:
+	case PlantState::STATE_POTATO_MASHED:
+	case PlantState::STATE_TANGLEKELP_GRABBING:
+	case PlantState::STATE_IMITATER_MORPHING:
+	case PlantState::STATE_UMBRELLA_TRIGGERED:
+	case PlantState::STATE_UMBRELLA_REFLECTING:
+		return false;
+	default:
+		return true;
+	}
+}
+
+// Upgrade plants can only be planted on their base plant, so a moved upgrade has to fit
+// wherever its base plant could be planted.
+static SeedType GetGlovePlacementSeedType(SeedType theSeedType)
+{
+	switch (theSeedType)
+	{
+	case SeedType::SEED_GATLINGPEA:			return SeedType::SEED_REPEATER;
+	case SeedType::SEED_TWINSUNFLOWER:		return SeedType::SEED_SUNFLOWER;
+	case SeedType::SEED_GLOOMSHROOM:
+	case SeedType::SEED_ICEFUMESHROOM:		return SeedType::SEED_FUMESHROOM;
+	case SeedType::SEED_CATTAIL:			return SeedType::SEED_LILYPAD;
+	case SeedType::SEED_WINTERMELON:		return SeedType::SEED_MELONPULT;
+	case SeedType::SEED_GOLD_MAGNET:		return SeedType::SEED_MAGNETSHROOM;
+	case SeedType::SEED_SPIKEROCK:			return SeedType::SEED_SPIKEWEED;
+	case SeedType::SEED_SNOWPEA:
+	case SeedType::SEED_FIREPEA:			return SeedType::SEED_PEASHOOTER;
+	case SeedType::SEED_FIRECACTUS:			return SeedType::SEED_CACTUS;
+	case SeedType::SEED_FIRESCAREDYSHROOM:	return SeedType::SEED_SCAREDYSHROOM;
+	case SeedType::SEED_FROSTSTARFRUIT:		return SeedType::SEED_STARFRUIT;
+	default:								return theSeedType;
+	}
+}
+
+PlantingReason Board::CanGloveMovePlantTo(Plant* thePlant, int theGridX, int theGridY)
+{
+	if (thePlant->mPlantCol == theGridX && thePlant->mRow == theGridY)
+		return PlantingReason::PLANTING_NOT_HERE;
+
+	// The square must be free; never replace or upgrade what is already there.
+	PlantsOnLawn aPlantOnLawn;
+	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
+	if (thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL ? aPlantOnLawn.mPumpkinPlant != nullptr : aPlantOnLawn.mNormalPlant != nullptr)
+		return PlantingReason::PLANTING_NOT_HERE;
+
+	return CanPlantAt(theGridX, theGridY, GetGlovePlacementSeedType(thePlant->mSeedType));
+}
+
+void Board::GloveMovePlant(Plant* thePlant, int theGridX, int theGridY)
+{
+	int aPosX = GridToPixelX(theGridX, theGridY);
+	int aPosY = GridToPixelY(theGridX, theGridY);
+	float aDeltaX = aPosX - thePlant->mX;
+	float aDeltaY = aPosY - thePlant->mY;
+	thePlant->mX = aPosX;
+	thePlant->mY = aPosY;
+	thePlant->mPlantCol = theGridX;
+	thePlant->mRow = theGridY;
+	thePlant->mRenderOrder = thePlant->CalcRenderOrder();
+
+	// The plant draws its own reanims at its position; effects placed on the lawn move with it.
+	Reanimation* aSleepReanim = mApp->ReanimationTryToGet(thePlant->mSleepingReanimID);
+	if (aSleepReanim)
+	{
+		aSleepReanim->SetPosition(aSleepReanim->mOverlayMatrix.m02 + aDeltaX, aSleepReanim->mOverlayMatrix.m12 + aDeltaY);
+		aSleepReanim->mRenderOrder = thePlant->mRenderOrder + 2;
+	}
+	TodParticleSystem* aParticle = mApp->ParticleTryToGet(thePlant->mParticleID);
+	if (aParticle && aParticle->mEmitterList.mSize)
+	{
+		TodParticleEmitter* aEmitter = aParticle->mParticleHolder->mEmitters.DataArrayGet((unsigned int)aParticle->mEmitterList.GetHead()->mValue);
+		aParticle->SystemMove(aEmitter->mSystemCenter.x + aDeltaX, aEmitter->mSystemCenter.y + aDeltaY);
+	}
+
+	DoPlantingEffects(theGridX, theGridY, thePlant);
+	mGloveCooldown = GLOVE_COOLDOWN;
+}
+
+void Board::DrawGlove(Graphics* g)
+{
+	Rect aRect = GetGloveButtonRect();
+	g->DrawImage(Sexy::IMAGE_SHOVELBANK, aRect.mX, aRect.mY);
+
+	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_GLOVE || IsMovingPlantWithGlove())
+		return;
+
+	// Recharging looks like a recharging seed packet: greyed, with the remaining time darker.
+	const int aGloveX = aRect.mX - 6, aGloveY = aRect.mY - 4;
+	if (mGloveCooldown > 0)
+	{
+		g->SetColorizeImages(true);
+		g->SetColor(Color(128, 128, 128));
+	}
+	g->DrawImage(Sexy::IMAGE_ZEN_GARDENGLOVE, aGloveX, aGloveY);
+	g->SetColorizeImages(false);
+
+	if (mGloveCooldown > 0)
+	{
+		int aDarkHeight = aRect.mHeight * mGloveCooldown / GLOVE_COOLDOWN;
+		Graphics aDarkG(*g);
+		aDarkG.ClipRect(aRect.mX, aRect.mY, aRect.mWidth, aDarkHeight);
+		aDarkG.SetColorizeImages(true);
+		aDarkG.SetColor(Color(64, 64, 64));
+		aDarkG.DrawImage(Sexy::IMAGE_ZEN_GARDENGLOVE, aGloveX, aGloveY);
+	}
+}
+
 void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
 {
 	// Rect aRect = GetShovelButtonRect();
@@ -1432,7 +1607,7 @@ void Board::InitLevel()
 		mSeedBank->mSeedPackets[0].SetPacketType(SeedType::SEED_PEASHOOTER);
 		mSeedBank->mSeedPackets[1].SetPacketType(SeedType::SEED_CHERRYBOMB);
 		mSeedBank->mSeedPackets[2].SetPacketType(SeedType::SEED_WALLNUT);
-		mSeedBank->mSeedPackets[3].SetPacketType(SeedType::SEED_FIREPEA);
+		mSeedBank->mSeedPackets[3].SetPacketType(SeedType::SEED_REPEATER);
 		mSeedBank->mSeedPackets[4].SetPacketType(SeedType::SEED_SNOWPEA);
 		mSeedBank->mSeedPackets[5].SetPacketType(SeedType::SEED_CHOMPER);
 	}
@@ -1544,9 +1719,15 @@ void Board::InitLevel()
 	else if (!ChooseSeedsOnCurrentLevel() && !HasConveyorBeltSeedBank())
 	{
 		mSeedBank->mNumPackets = GetNumSeedsInBank();
-		for (int i = 0; i < mSeedBank->mNumPackets; i++)
+		int aNumNormalSeeds = min(mSeedBank->mNumPackets, mApp->GetSeedsAvailable());
+		for (int i = 0; i < aNumNormalSeeds; i++)
 		{
 			mSeedBank->mSeedPackets[i].SetPacketType((SeedType)i);
+		}
+		// Fill the remaining slots with the special plants earned so far.
+		for (int i = aNumNormalSeeds; i < mSeedBank->mNumPackets; i++)
+		{
+			mSeedBank->mSeedPackets[i].SetPacketType((SeedType)(FIRST_SPECIAL_SEED + i - aNumNormalSeeds));
 		}
 	}
 	MarkAllDirty();
@@ -2111,10 +2292,11 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 
 	if (theSeedType == SeedType::SEED_PEASHOOTER ||
 		theSeedType == SeedType::SEED_SNOWPEA ||
-		theSeedType == SeedType::SEED_FIREPEA ||
+		theSeedType == SeedType::SEED_REPEATER || theSeedType == SeedType::SEED_FIREPEA ||
 		theSeedType == SeedType::SEED_THREEPEATER ||
 		theSeedType == SeedType::SEED_SPLITPEA ||
-		theSeedType == SeedType::SEED_GATLINGPEA)
+		theSeedType == SeedType::SEED_GATLINGPEA ||
+		theSeedType == SeedType::SEED_PEACAT)
 	{
 		mPeashootersUsed = true;
 	}
@@ -2796,7 +2978,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
 	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
-	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM || theSeedType == SeedType::SEED_PEACAT)
 	{
 		if (!IsPoolSquare(theGridX, theGridY))
 		{
@@ -3229,6 +3411,17 @@ void Board::UpdateToolTip()
 		return;
 	}
 
+	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_GLOVE && ShowGlove())
+	{
+		mToolTip->SetLabel(_S("[GLOVE_TOOLTIP]"));
+		Rect aGloveButtonRect = GetGloveButtonRect();
+		mToolTip->mX = aGloveButtonRect.mX + 35;
+		mToolTip->mY = aGloveButtonRect.mY + 72;
+		mToolTip->mCenter = true;
+		mToolTip->mVisible = true;
+		return;
+	}
+
 	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_NEXT_GARDEN)
 	{
 		mToolTip->SetLabel(_S("[NEXT_GARDEN_TOOLTIP]"));
@@ -3311,7 +3504,7 @@ void Board::UpdateToolTip()
 
 	if (gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED || gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST)
 	{
-		if (aUseSeedType == SeedType::SEED_FIREPEA)
+		if (aUseSeedType == SeedType::SEED_REPEATER)
 		{
 			mToolTip->SetLabel(_S("[BEGHOULED_REPEATER_UPGRADE_TOOLTIP]"));
 		}
@@ -3546,6 +3739,24 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		return;
 	}
 
+	if (IsMovingPlantWithGlove())
+	{
+		Plant* aGlovePlant = mPlants.DataArrayTryToGet((unsigned int)mCursorObject->mGlovePlantID);
+		if (aGlovePlant == nullptr || (aGlovePlant->mPlantCol == aGridX && aGlovePlant->mRow == aGridY))
+		{
+			// Clicking the plant's own square puts it back.
+			ClearCursor();
+			mApp->PlayFoley(FoleyType::FOLEY_DROP);
+		}
+		else if (CanGloveMovePlantTo(aGlovePlant, aGridX, aGridY) == PlantingReason::PLANTING_OK)
+		{
+			GloveMovePlant(aGlovePlant, aGridX, aGridY);
+			ClearCursor();
+		}
+		// Anywhere else the plant stays in the glove.
+		return;
+	}
+
 	PlantingReason aReason = CanPlantAt(aGridX, aGridY, aPlantingSeedType);
 	if (aReason != PlantingReason::PLANTING_OK)
 	{
@@ -3572,6 +3783,13 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			if (aReason == PlantingReason::PLANTING_ONLY_IN_POOL)
 			{
 				DisplayAdvice(_S("[ADVICE_SEASHROOM_ON_WATER]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_SEASHROOM_ON_WATER);
+			}
+		}
+		else if (aPlantingSeedType == SeedType::SEED_PEACAT)
+		{
+			if (aReason == PlantingReason::PLANTING_ONLY_IN_POOL)
+			{
+				DisplayAdvice(_S("[ADVICE_PEACAT_ON_WATER]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_PEACAT_ON_WATER);
 			}
 		}
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GROUND)
@@ -3709,6 +3927,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	ClearAdvice(AdviceType::ADVICE_PLANT_LILYPAD_ON_WATER);
 	ClearAdvice(AdviceType::ADVICE_PLANT_TANGLEKELP_ON_WATER);
 	ClearAdvice(AdviceType::ADVICE_PLANT_SEASHROOM_ON_WATER);
+	ClearAdvice(AdviceType::ADVICE_PLANT_PEACAT_ON_WATER);
 	ClearAdvice(AdviceType::ADVICE_PLANT_POTATOE_MINE_ON_LILY);
 	ClearAdvice(AdviceType::ADVICE_SURVIVE_FLAGS);
 
@@ -3730,13 +3949,16 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	{
 		bool aIceFumeUpgrade = aNormalPlant->mSeedType == SeedType::SEED_FUMESHROOM &&
 			(aPlantingSeedType == SeedType::SEED_SNOWPEA || aPlantingSeedType == SeedType::SEED_ICEFUMESHROOM);
-		if (aPlantingSeedType == SeedType::SEED_GLOOMSHROOM || aIceFumeUpgrade)
+		bool aFireScaredyUpgrade = aNormalPlant->mSeedType == SeedType::SEED_SCAREDYSHROOM && aPlantingSeedType == SeedType::SEED_FIREPEA;
+		if (aPlantingSeedType == SeedType::SEED_GLOOMSHROOM || aIceFumeUpgrade || aFireScaredyUpgrade)
 		{
 			aIsAwake = !aNormalPlant->mIsAsleep;
 			aWakeUpCounter = aNormalPlant->mWakeUpCounter;
 		}
 		if (aIceFumeUpgrade)
 			aPlantingSeedType = SeedType::SEED_ICEFUMESHROOM;
+		if (aFireScaredyUpgrade)
+			aPlantingSeedType = SeedType::SEED_FIRESCAREDYSHROOM;
 		if (aNormalPlant->mSeedType == SEED_MELONPULT && aPlantingSeedType == SeedType::SEED_SNOWPEA) {
 			aPlantingSeedType = SEED_WINTERMELON;
 		}
@@ -3795,9 +4017,10 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	}
 	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
 	{
-		SeedType aResultType = aPlantingSeedType == SeedType::SEED_ICEFUMESHROOM ? aPlantingSeedType : mCursorObject->mType;
+		bool aKeepsSleepState = aPlantingSeedType == SeedType::SEED_ICEFUMESHROOM || aPlantingSeedType == SeedType::SEED_FIRESCAREDYSHROOM;
+		SeedType aResultType = aKeepsSleepState ? aPlantingSeedType : mCursorObject->mType;
 		Plant* aPlant = AddPlant(aGridX, aGridY, aResultType, mCursorObject->mImitaterType);
-		if (aResultType == SeedType::SEED_ICEFUMESHROOM)
+		if (aKeepsSleepState)
 		{
 			if (aIsAwake)
 				aPlant->SetSleeping(false);
@@ -3824,6 +4047,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		}
 		if (mCursorObject->mType == SEED_FIREPEA && aPlantingSeedType == SEED_FIRECACTUS) {
 			toPlant = SEED_FIRECACTUS;
+		}
+		if (mCursorObject->mType == SEED_FIREPEA && aPlantingSeedType == SEED_FIRESCAREDYSHROOM) {
+			toPlant = SEED_FIRESCAREDYSHROOM;
 		}
 		Plant* aPlant = AddPlant(aGridX, aGridY, toPlant, mCursorObject->mImitaterType);
 		if (aIsAwake)
@@ -3865,7 +4091,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 					aPumpkinPlant->Die();
 				}
 			}
-			if (aPlantingSeedType == SeedType::SEED_ICEFUMESHROOM)
+			if (aPlantingSeedType == SeedType::SEED_ICEFUMESHROOM || aPlantingSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
 			{
 				Plant* aFume = GetTopPlantAt(aGridX, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 				bool aWasAwake = !aFume->mIsAsleep;
@@ -3992,7 +4218,21 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
 	}
 
 	Plant* aPlant = ToolHitTest(x, y);
-	if (aPlant == nullptr)
+	if (theCursorType == CursorType::CURSOR_TYPE_GLOVE)
+	{
+		if (CanGlovePickUp(aPlant))
+		{
+			// Keep the glove: the plant is now carried until it is put down somewhere else.
+			mCursorObject->mType = aPlant->mSeedType;
+			mCursorObject->mImitaterType = aPlant->mImitaterType;
+			mCursorObject->mCursorType = CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE;
+			mCursorObject->mGlovePlantID = (PlantID)mPlants.DataArrayGetID(aPlant);
+			mApp->PlaySample(Sexy::SOUND_TAP);
+			return;
+		}
+		mApp->PlayFoley(FoleyType::FOLEY_DROP);
+	}
+	else if (aPlant == nullptr)
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_DROP);
 	}
@@ -4132,6 +4372,11 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 	if (mShowShovel && aShovelButtonRect.Contains(x, y) && CanInteractWithBoardButtons())
 	{
 		theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_SHOVEL;
+		return true;
+	}
+	if (ShowGlove() && GetGloveButtonRect().Contains(x, y) && CanInteractWithBoardButtons())
+	{
+		theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_GLOVE;
 		return true;
 	}
 
@@ -4315,6 +4560,11 @@ void Board::PickUpTool(GameObjectType theObjectType)
 		break;
 
 	case GameObjectType::OBJECT_TYPE_GLOVE:
+		if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mGloveCooldown > 0)
+		{
+			mApp->PlaySample(Sexy::SOUND_BUZZER);
+			break;
+		}
 		mCursorObject->mCursorType = CursorType::CURSOR_TYPE_GLOVE;
 		mApp->PlayFoley(FoleyType::FOLEY_DROP);
 		break;
@@ -4495,6 +4745,7 @@ void Board::ClearCursor()
 			mHelpIndex == AdviceType::ADVICE_PLANT_LILYPAD_ON_WATER ||
 			mHelpIndex == AdviceType::ADVICE_PLANT_TANGLEKELP_ON_WATER ||
 			mHelpIndex == AdviceType::ADVICE_PLANT_SEASHROOM_ON_WATER ||
+			mHelpIndex == AdviceType::ADVICE_PLANT_PEACAT_ON_WATER ||
 			mHelpIndex == AdviceType::ADVICE_PLANT_POTATOE_MINE_ON_LILY ||
 			mHelpIndex == AdviceType::ADVICE_PLANT_WRONG_ART_TYPE ||
 			mHelpIndex == AdviceType::ADVICE_PLANT_NEED_POT ||
@@ -4981,6 +5232,19 @@ void Board::UpdateGameObjects()
 	while (IterateLawnMowers(aLawnMower))
 	{
 		aLawnMower->Update();
+	}
+
+	if (mGloveCooldown > 0 && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		mGloveCooldown--;
+	}
+	if (IsMovingPlantWithGlove())
+	{
+		Plant* aGlovePlant = mPlants.DataArrayTryToGet((unsigned int)mCursorObject->mGlovePlantID);
+		if (aGlovePlant == nullptr || !CanGlovePickUp(aGlovePlant))
+		{
+			ClearCursor();
+		}
 	}
 
 	mCursorPreview->Update();
@@ -7328,6 +7592,10 @@ void Board::DrawUIBottom(Graphics* g)
 	{
 		DrawShovel(g);
 	}
+	if (ShowGlove())
+	{
+		DrawGlove(g);
+	}
 	if (!StageHasFog())
 	{
 		DrawTopRightUI(g);
@@ -7864,6 +8132,21 @@ void Board::KeyChar(SexyChar theChar)
 			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
 				RefreshSeedPacketFromCursor();
 			PickUpTool(GameObjectType::OBJECT_TYPE_SHOVEL);
+		}
+		else
+		{
+			ClearCursor();
+			mApp->PlayFoley(FoleyType::FOLEY_DROP);
+		}
+	}
+
+	else if (tolower(theChar) == _S('g') && canUseKeybinds && ShowGlove())
+	{
+		if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_GLOVE && !IsMovingPlantWithGlove())
+		{
+			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+				RefreshSeedPacketFromCursor();
+			PickUpTool(GameObjectType::OBJECT_TYPE_GLOVE);
 		}
 		else
 		{
@@ -8828,7 +9111,7 @@ int Board::GetNumSeedsInBank()
 	}
 
 	int aNumSeeds = mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_PACKET_UPGRADE] + 6;
-	int aSeedsAvailable = mApp->GetSeedsAvailable();
+	int aSeedsAvailable = mApp->GetSeedsAvailable() + mApp->GetSpecialSeedsAvailable();
 	return min(aNumSeeds, aSeedsAvailable);
 }
 
@@ -9643,7 +9926,7 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 {
 	switch (theSeedType)
 	{
-	case SeedType::SEED_GATLINGPEA:			return CountPlantByType(SeedType::SEED_FIREPEA);
+	case SeedType::SEED_GATLINGPEA:			return CountPlantByType(SeedType::SEED_REPEATER);
 	case SeedType::SEED_TWINSUNFLOWER:		return CountPlantByType(SeedType::SEED_SUNFLOWER);
 	case SeedType::SEED_GLOOMSHROOM:		return CountPlantByType(SeedType::SEED_FUMESHROOM);
 	case SeedType::SEED_ICEFUMESHROOM:	return CountPlantByType(SeedType::SEED_FUMESHROOM);

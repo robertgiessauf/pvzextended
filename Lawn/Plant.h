@@ -201,6 +201,7 @@ public:
     void                    DoSpecial();
     void                    Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
     Zombie*                 FindTargetZombie(int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+    Zombie*                 FindPeacatTarget(int& theTargetRow);
     void                    Die();
     void                    UpdateProductionPlant();
     void                    UpdateShooter();
@@ -227,6 +228,7 @@ public:
     void                    DoSquashDamage();
     void                    BurnRow(int theRow);
     void                    IceZombies();
+    void                    ExposeGhosts();
     void                    BlowAwayFliers(int theX, int theRow);
     void                    UpdateGraveBuster();
     TodParticleSystem*      AddAttachedParticle(int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect);

@@ -39,8 +39,8 @@ static const std::vector<SeedType> cSeedChooserOrder = []
 		case SEED_SPROUT:
 		case SEED_LEFTPEATER:
 		case SEED_FIRECACTUS:
+		case SEED_FIRESCAREDYSHROOM:
 		case SEED_FROSTSTARFRUIT:
-		case SEED_CHOMPER:
 		case SEED_ICEFUMESHROOM:
 			break;
 		default:
@@ -279,6 +279,7 @@ void SeedChooserScreen::CrazyDavePickSeeds()
 	if (mBoard->StageHasRoof())
 	{
 		aSeedArray[SEED_TORCHWOOD].mWeight = 0;
+		aSeedArray[SEED_RANDOMTORCHWOOD].mWeight = 0;
 	}
 
 	MTRand aLevelRNG = MTRand(mBoard->GetLevelRandSeed());
@@ -735,7 +736,7 @@ void SeedChooserScreen::OnStartButton()
 			return;
 		}
 	}
-	if (mBoard->StageHasPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !mBoard->mCutScene->IsSurvivalRepick())
+	if (mBoard->StageHasPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !PickedPlantType(SEED_PEACAT) && !mBoard->mCutScene->IsSurvivalRepick())
 	{
 		if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel == 21)
 		{
@@ -781,7 +782,7 @@ void SeedChooserScreen::OnStartButton()
 		}
 	}
 
-	if (!CheckSeedUpgrade(SEED_GATLINGPEA, SEED_FIREPEA) ||
+	if (!CheckSeedUpgrade(SEED_GATLINGPEA, SEED_REPEATER) ||
 		!CheckSeedUpgrade(SEED_WINTERMELON, SEED_MELONPULT) ||
 		!CheckSeedUpgrade(SEED_TWINSUNFLOWER, SEED_SUNFLOWER) ||
 		!CheckSeedUpgrade(SEED_SPIKEROCK, SEED_SPIKEWEED) ||
@@ -869,7 +870,7 @@ void SeedChooserScreen::ButtonDepress(int theId)
 		UpdateCursor();
 		mApp->DoNewOptions(false);
 	}
-	else if (mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets)
+	else if (mApp->GetSeedsAvailable() + mApp->GetSpecialSeedsAvailable() >= mBoard->mSeedBank->mNumPackets)
 	{
 		if (theId == SeedChooserScreen::SeedChooserScreen_Start)
 			OnStartButton();

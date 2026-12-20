@@ -263,13 +263,6 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
 	{
 		TodDrawImageCelScaledF(g, aImage, x, y, 14, 0, g->mScaleX, g->mScaleY);
 	}
-	else if (aSeedType == SeedType::SEED_PLASMAPEA && g->mScaleX <= 1.0f)
-	{
-		Graphics aSeedG(*g);
-		aSeedG.SetColorizeImages(true);
-		aSeedG.SetColor(Color(175, 225, 255));
-		TodDrawImageCelScaledF(&aSeedG, aImage, x, y, 14, 0, g->mScaleX, g->mScaleY);
-	}
 	else if (aSeedType == SeedType::SEED_EXPLODE_NUT && g->mScaleX <= 1.0f)
 	{
 		TodDrawImageCelScaledF(g, aImage, x, y, 15, 0, g->mScaleX, g->mScaleY);
@@ -319,6 +312,19 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		)
 		aPacketBackground = 9;
 
+	// Special plants get a vermilion packet. Only the background is tinted (multiplied on top of
+	// any grayness already set); the plant drawn on it keeps its normal colours.
+	bool aIsSpecialPacket = LawnApp::IsSpecialSeed(theSeedType);
+	Color aPrevColor = g->GetColor();
+	bool aPrevColorize = g->GetColorizeImages();
+	if (aIsSpecialPacket)
+	{
+		const Color aTint(255, 90, 50);
+		Color aBase = aPrevColorize ? aPrevColor : Color::White;
+		g->SetColor(Color(aBase.mRed * aTint.mRed / 255, aBase.mGreen * aTint.mGreen / 255, aBase.mBlue * aTint.mBlue / 255, aBase.mAlpha));
+		g->SetColorizeImages(true);
+	}
+
 	if (g->mScaleX > 1)
 	{
 		TodDrawImageCelScaledF(g, Sexy::IMAGE_SEEDPACKET_LARGER, x, y, 0, 0, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
@@ -326,6 +332,12 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	else
 	{
 		TodDrawImageCelScaledF(g, Sexy::IMAGE_SEEDS, x, y, aPacketBackground, 0, g->mScaleX, g->mScaleY);
+	}
+
+	if (aIsSpecialPacket)
+	{
+		g->SetColor(aPrevColor);
+		g->SetColorizeImages(aPrevColorize);
 	}
 
 	float aScale = 0.5f;
@@ -382,6 +394,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	case SeedType::SEED_DEFLECTORNUT:
 	case SeedType::SEED_PUFFPULT:
 	case SeedType::SEED_TORCHWOOD:
+	case SeedType::SEED_RANDOMTORCHWOOD:
 	case SeedType::SEED_TANGLEKELP:
 		aScale = 0.4f;
 		aOffsetX = 8.0f;
@@ -395,7 +408,15 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		aOffsetY = 14.0f;
 		break;
 
+	case SeedType::SEED_LUMINOUSSHROOM:
+		// Tall lantern head: sits a bit lower so its glow stays inside the packet.
+		aScale = 0.4f;
+		aOffsetX = 8.0f;
+		aOffsetY = 16.0f;
+		break;
+
 	case SeedType::SEED_CATTAIL:
+	case SeedType::SEED_PEACAT:
 		aScale = 0.45f;
 		aOffsetX = 8.0f;
 		aOffsetY = 13.0f;

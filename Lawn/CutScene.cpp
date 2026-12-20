@@ -353,6 +353,9 @@ void CutScene::PreloadResources()
 	else if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)
 	{
 		Plant::PreloadPlantResources(mApp->GetAwardSeedForLevel(mBoard->mLevel));
+		SeedType aSpecialSeed = LawnApp::GetSpecialSeedForLevel(mBoard->mLevel);
+		if (aSpecialSeed != SeedType::SEED_NONE)
+			Plant::PreloadPlantResources(aSpecialSeed);
 	}
 
 	if (mCrazyDaveDialogStart != -1)
@@ -1989,7 +1992,7 @@ void CutScene::LoadUpsellBoardRoof()
 	mBoard->NewPlant(4, 1, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
 	mBoard->NewPlant(4, 1, SeedType::SEED_CHOMPER, SeedType::SEED_NONE);
 	mBoard->NewPlant(4, 2, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
-	mBoard->NewPlant(4, 2, SeedType::SEED_FIREPEA, SeedType::SEED_NONE);
+	mBoard->NewPlant(4, 2, SeedType::SEED_REPEATER, SeedType::SEED_NONE);
 	mBoard->NewPlant(4, 3, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
 	mBoard->NewPlant(5, 2, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
 	mBoard->NewPlant(5, 2, SeedType::SEED_WALLNUT, SeedType::SEED_NONE);

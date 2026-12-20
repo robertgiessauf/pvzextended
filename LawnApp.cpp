@@ -1664,7 +1664,8 @@ void LawnApp::CheckForGameEnd()
 		int aLevel = mBoard->mLevel;
 		KillBoard();
 
-		if (IsFirstTimeAdventureMode() && (aLevel < 49 || (aLevel >= 50 && aLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)))
+		if (IsFirstTimeAdventureMode() && ((aLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL && aLevel != 49) ||
+			GetSpecialSeedForLevel(aLevel) != SeedType::SEED_NONE))
 		{
 			ShowAwardScreen(AwardType::AWARD_FORLEVEL, true);
 		}
@@ -2596,15 +2597,74 @@ static int GetAdventurePlantIndexForLevel(int theLevel)
 	}
 	else if (aSub >= 5)
 	{
-		aSeedsHasGot -= 1;  
+		aSeedsHasGot -= 1;
+	}
+	// The glove level gives no plant, so every later plant arrives one level later.
+	if (theLevel > GLOVE_AWARD_LEVEL)
+	{
+		aSeedsHasGot -= 1;
 	}
 	return min(aSeedsHasGot, (int)SeedType::SEED_MELONPULT + 1);
 }
 
 SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
 {
-	int aIndex = GetAdventurePlantIndexForLevel(theLevel);
-	return aIndex == (int)SeedType::SEED_MELONPULT + 1 ? SeedType::SEED_ICE_GRAVEBUSTER : (SeedType)aIndex;
+	return (SeedType)min(GetAdventurePlantIndexForLevel(theLevel), (int)SeedType::SEED_MELONPULT);
+}
+
+bool LawnApp::HasGlove()
+{
+	return mPlayerInfo && (HasFinishedAdventure() || mPlayerInfo->mLevel > GLOVE_AWARD_LEVEL);
+}
+
+// Each area awards one special plant after each of these sub-levels, on top of the
+// normal plant. Special plants are handed out in SeedType order from FIRST_SPECIAL_SEED.
+static const int SPECIAL_SEED_SUB_LEVELS[] = { 3, 6, 8 };
+static const int SPECIAL_SEEDS_PER_AREA = sizeof(SPECIAL_SEED_SUB_LEVELS) / sizeof(SPECIAL_SEED_SUB_LEVELS[0]);
+static const int NUM_SPECIAL_SEEDS = (int)SeedType::NUM_SEED_TYPES - (int)FIRST_SPECIAL_SEED;
+
+// Returns which special plant (0 = FIRST_SPECIAL_SEED) finishing theLevel awards, or -1.
+static int GetSpecialSeedIndexForLevel(int theLevel)
+{
+	if (theLevel <= 0 || theLevel > NUM_LEVELS)
+		return -1;
+	int aArea = (theLevel - 1) / LEVELS_PER_AREA;
+	int aSub = (theLevel - 1) % LEVELS_PER_AREA + 1;
+	for (int i = 0; i < SPECIAL_SEEDS_PER_AREA; i++)
+	{
+		if (SPECIAL_SEED_SUB_LEVELS[i] == aSub)
+		{
+			int aIndex = aArea * SPECIAL_SEEDS_PER_AREA + i;
+			return aIndex < NUM_SPECIAL_SEEDS ? aIndex : -1;
+		}
+	}
+	return -1;
+}
+
+bool LawnApp::IsSpecialSeed(SeedType theSeedType)
+{
+	return theSeedType >= FIRST_SPECIAL_SEED && theSeedType < SeedType::NUM_SEED_TYPES;
+}
+
+SeedType LawnApp::GetSpecialSeedForLevel(int theLevel)
+{
+	int aIndex = GetSpecialSeedIndexForLevel(theLevel);
+	return aIndex < 0 ? SeedType::SEED_NONE : (SeedType)(FIRST_SPECIAL_SEED + aIndex);
+}
+
+// Special plants are earned in order, so the player owns the first N of them.
+int LawnApp::GetSpecialSeedsAvailable()
+{
+	if (HasFinishedAdventure())
+		return NUM_SPECIAL_SEEDS;
+
+	int aCount = 0;
+	for (int aLevel = 1; aLevel < mPlayerInfo->mLevel; aLevel++)
+	{
+		if (GetSpecialSeedIndexForLevel(aLevel) >= 0)
+			aCount++;
+	}
+	return aCount;
 }
 
 int LawnApp::GetSeedsAvailable()
@@ -2612,37 +2672,34 @@ int LawnApp::GetSeedsAvailable()
 	int aLevel = mPlayerInfo->mLevel;
 	if (HasFinishedAdventure())
 	{
-		return (int)SeedType::SEED_MELONPULT + 2;
+		return (int)SeedType::SEED_MELONPULT + 1;
 	}
 
 	int aSeedsAvailable = GetAdventurePlantIndexForLevel(aLevel);
 	if (aLevel > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
-		aSeedsAvailable = (int)SeedType::SEED_MELONPULT + 2;
+		aSeedsAvailable = (int)SeedType::SEED_MELONPULT + 1;
 	// Loan the daytime starter plants without advancing the player's adventure.
 	if (mBoard && (mGameMode == GameMode::GAMEMODE_BONUS_FIRE_UPGRADE || mGameMode == GameMode::GAMEMODE_BONUS_SNOW_UPGRADE))
-		aSeedsAvailable = max(aSeedsAvailable, (int)SeedType::SEED_EXPLODE_NUT + 1);
+		aSeedsAvailable = max(aSeedsAvailable, (int)SeedType::SEED_POTATOMINE + 1);
 	return aSeedsAvailable;
 }
 
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
-	if (theSeedType == SeedType::SEED_MINI_PEASHOOTER)
-		return HasSeedType(SeedType::SEED_PEASHOOTER);
-
-	if (theSeedType == SeedType::SEED_ICE_GRAVEBUSTER)
-		return GetSeedsAvailable() > (int)SeedType::SEED_MELONPULT + 1;
+	if (IsSpecialSeed(theSeedType))
+		return theSeedType - FIRST_SPECIAL_SEED < GetSpecialSeedsAvailable();
 
 	if (theSeedType == SeedType::SEED_ICEFUMESHROOM)
 		return HasSeedType(SeedType::SEED_SNOWPEA) && HasSeedType(SeedType::SEED_FUMESHROOM);
+
+	if (theSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
+		return HasSeedType(SeedType::SEED_FIREPEA) && HasSeedType(SeedType::SEED_SCAREDYSHROOM);
 
 	if (theSeedType == SeedType::SEED_FIREPEA)
 		return HasBeatenChallenge(GameMode::GAMEMODE_BONUS_FIRE_UPGRADE);
 
 	if (theSeedType == SeedType::SEED_SNOWPEA)
 		return HasBeatenChallenge(GameMode::GAMEMODE_BONUS_SNOW_UPGRADE);
-
-	if (theSeedType == SeedType::SEED_PLASMAPEA)
-		return mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PLANT_PLASMAPEA] > 0;
 
 	if (theSeedType == SeedType::SEED_GATLINGPEA)
 		return mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PLANT_GATLINGPEA] > 0;
@@ -2667,9 +2724,10 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 	{
 		return mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_PLANT_CATTAIL] > 0;
 	}
+	// Winter Melon is made by planting the Ice Upgrade on a Melon-pult; it is not sold in the shop.
 	if (theSeedType == SeedType::SEED_WINTERMELON)
 	{
-		return mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_PLANT_WINTERMELON] > 0;
+		return HasSeedType(SeedType::SEED_SNOWPEA) && HasSeedType(SeedType::SEED_MELONPULT);
 	}
 	if (theSeedType == SeedType::SEED_GOLD_MAGNET)
 	{
@@ -2717,12 +2775,13 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
 bool LawnApp::HasAllUpgrades()
 {
 	int availablePlants = SeedTypeAvailable(SEED_GATLINGPEA) ? 1 : 0;
+	// Shop plants only: Winter Melon comes from the Ice Upgrade instead.
 	for (int seed = SEED_TWINSUNFLOWER; seed <= SEED_IMITATER; seed++) {
-		if (SeedTypeAvailable(SeedType(seed))) {
+		if (seed != SEED_WINTERMELON && SeedTypeAvailable(SeedType(seed))) {
 			availablePlants++;
 		}
 	}
-	return availablePlants == 9;
+	return availablePlants == 8;
 }
 
 Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
@@ -2762,7 +2821,7 @@ Reanimation* LawnApp::ReanimationGet(ReanimationID theReanimationID)
 
 Reanimation* LawnApp::ReanimationTryToGet(ReanimationID theReanimationID)
 {
-	return mEffectSystem->mReanimationHolder->mReanimations.DataArrayTryToGet((unsigned int)theReanimationID);
+ 	return mEffectSystem->mReanimationHolder->mReanimations.DataArrayTryToGet((unsigned int)theReanimationID);
 }
 
 void LawnApp::RemoveReanimation(ReanimationID theReanimationID)

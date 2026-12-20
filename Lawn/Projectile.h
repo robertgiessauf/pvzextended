@@ -19,7 +19,10 @@ public:
     int                     mImageRow; // (UNUSED) image row of the projectile used in betas
     int                     mDamage; // how much damage it deals
 };
-extern ProjectileDefinition gProjectileDefinition[NUM_PROJECTILES];  
+extern ProjectileDefinition gProjectileDefinition[NUM_PROJECTILES];
+
+// Tint for the Fire Scaredy-shroom's puffs, their trail and its muzzle puff.
+const Sexy::Color FIRE_PUFF_COLOR(255, 130, 40);
 
 class Projectile : public GameObject
 {
@@ -75,8 +78,16 @@ public:
     void                    UpdateNormalMotion();
     Plant*                  FindCollisionTargetPlant();
     void                    ConvertToFireball(int theGridX);
+    void                    ConvertToRandom(int theGridX);
     void                    ConvertToPlasmaPea(int theGridX);
     void                    ConvertToPea(int theGridX);
+    bool                    IsMini();
+    ProjectileType          GetBaseType();
+    void                    AttachSnowTrail();
+    void                    AttachPuffTrail();
+    void                    AddImpactParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect);
+    int                     GetCobBlastRadius();
+    void                    AttachFirePeaReanim(ReanimationType theReanimType);
     bool                    IsSplashDamage(Zombie* theZombie/* = nullptr*/);
     void                    PlayImpactSound(Zombie* theZombie);
     bool                    IsZombieHitBySplash(Zombie* theZombie);

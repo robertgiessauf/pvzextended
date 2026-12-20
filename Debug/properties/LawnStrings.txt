@@ -9,8 +9,9 @@ Mini Peashooter fires a rapid stream of small peas.
 
 [MINI_PEASHOOTER_DESCRIPTION]
 {SHORTLINE}
-{KEYWORD}Damage per pea:{STAT} 5
-{KEYWORD}Fire rate:{STAT} fast
+{KEYWORD}Damage:{STAT} light (for each pea)
+{KEYWORD}Firing speed:{STAT} 3x
+{KEYWORD}Special:{STAT} peas stay mini when they pass through Torchwood or Random Torchwood
 {SHORTLINE}
 {FLAVOR}Small peas, big enthusiasm.
 
@@ -42,25 +43,98 @@ Blocks off zombies and protects your other plants
 Explode-o-nut
 
 [EXPLODE_NUT_TOOLTIP]
-When defeated it will explode in a 3x3 radius
+Blocks zombies and explodes in a 3x3 area when destroyed
 
 [CACTUS_NUT]
 Cactus-nut
 
 [CACTUS_NUT_TOOLTIP]
-Can only be planted on rocks and shots homing spikes at the enemies
+Can only be planted on rocks and shoots homing spikes at the enemies
 
 [REPEATER]
-Fire Upgrade
+Repeater
 
 [REPEATER_TOOLTIP]
+Fires two peas at a time
+
+[FIRE_UPGRADE]
+Fire Upgrade
+
+[FIRE_UPGRADE_TOOLTIP]
 Turns plants into their fire version
+(plant on peashooter, cactus or scaredy-shroom)
+
+[LEFTPEATER]
+Repeater
+
+[LEFTPEATER_TOOLTIP]
+Fires two peas at a time
+
+[LEFTPEATER_DESCRIPTION_HEADER]
+Repeaters fire two peas at a time.
+
+[LEFTPEATER_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal (for each pea)
+{KEYWORD}Firing speed:{STAT} 2x
+{SHORTLINE}
+{FLAVOR}Repeater is fierce. He's from the streets. He doesn't take attitude from anybody,
+plant or zombie, and he shoots peas to keep people at a distance. Secretly, though, Repeater yearns for love.
 
 [PLASMA_PEA]
 Plasma Pea
 
 [PLASMA_PEA_TOOLTIP]
 Shoots plasma peas that burn and chill zombies
+
+[PLASMA_PEA_DESCRIPTION_HEADER]
+Plasma Peas shoot searing plasma that burns a small area and slows the zombies it hits.
+
+[PLASMA_PEA_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} double, also hits nearby zombies
+{KEYWORD}Special:{STAT} slows zombies
+{SHORTLINE}
+{FLAVOR}Plasma Pea can't decide whether he runs hot or cold, so he went with both. His therapist calls
+it "unresolved." Plasma Pea calls it "a fourth state of matter."
+
+[PEACAT]
+Peacat
+
+[PEACAT_TOOLTIP]
+Whips peas from its tail into either pool lane
+(plant in water)
+
+[PEACAT_DESCRIPTION_HEADER]
+Peacats float in the pool and whip peas from their tails into their own lane or the other water lane.
+
+[PEACAT_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal
+{KEYWORD}Range:{STAT} both pool lanes
+{AQUATIC}Must be planted in water
+{SHORTLINE}
+{FLAVOR}Unlike his cousin Cattail, Peacat has no problem saying "Meow." "Labels are fine," he says,
+"as long as they're accurate." Nobody has told him yet that he shoots peas out of his tail.
+
+[LUMINOUS_SHROOM]
+Luminous-shroom
+
+[LUMINOUS_SHROOM_TOOLTIP]
+Lights up all ghost zombies on the screen
+so they can be hit for 10 seconds
+
+[LUMINOUS_SHROOM_DESCRIPTION_HEADER]
+Luminous-shrooms light up every ghost zombie on the screen, so your plants can hit them for a while.
+
+[LUMINOUS_SHROOM_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Range:{STAT} all ghost zombies on the screen
+{KEYWORD}Duration:{STAT} 10 seconds
+{KEYWORD}Usage:{STAT} single use, instant
+{NOCTURNAL}Sleeps during the day
+{SHORTLINE}
+{FLAVOR}Luminous-shroom used to be afraid of the dark. Then he realized the dark was afraid of him.
 
 [POTATO_MINE]
 Potato Mine
@@ -72,7 +146,8 @@ Explodes on contact, but takes time to arm itself
 Ice Upgrade
 
 [SNOW_PEA_TOOLTIP]
-Upgrades plants to their ice and snow version
+Turns plants into their ice version
+(plant on peashooter, fume-shroom, starfruit or melon-pult)
 
 [CHOMPER]
 Chomper
@@ -170,6 +245,21 @@ Spikeweed
 [SPIKEWEED_TOOLTIP]
 Pops tires and hurts zombies that step on it
 
+[RANDOM_TORCHWOOD]
+Random Torchwood
+
+[RANDOM_TORCHWOOD_TOOLTIP]
+Peas that pass through it turn into random projectiles
+
+[RANDOM_TORCHWOOD_DESCRIPTION_HEADER]
+Random Torchwood turns peas that pass through it into random projectiles.
+
+[RANDOM_TORCHWOOD_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Special:{STAT} transforms peas, snow peas and mini peas into random projectiles
+{SHORTLINE}
+{FLAVOR}Even Random Torchwood doesn't know what will come out next.
+
 [TORCHWOOD]
 Torchwood
 
@@ -195,7 +285,7 @@ Plantern
 Lights up an area, letting you see through fog
 
 [PLANTERN_NUT]
-PlanternNut
+Plantern-nut
 
 [PLANTERN_NUT_TOOLTIP]
 Lights up fog and blocks zombies
@@ -205,6 +295,13 @@ Cactus
 
 [CACTUS_TOOLTIP]
 Shoots spikes that can pop balloons
+
+[FIRECACTUS]
+Fire Cactus
+
+[FIRECACTUS_TOOLTIP]
+Shoots burning spikes that also hit air targets
+(requires cactus)
 
 [BLOVER]
 Blover
@@ -223,6 +320,13 @@ Starfruit
 
 [STARFRUIT_TOOLTIP]
 Shoots stars in 5 directions
+
+[FROST_STARFRUIT]
+Frost Starfruit
+
+[FROST_STARFRUIT_TOOLTIP]
+Shoots icy stars in 5 directions that slow zombies
+(requires starfruit)
 
 [PUMPKIN]
 Pumpkin
@@ -283,7 +387,7 @@ Gatling Pea
 
 [GATLING_PEA_TOOLTIP]
 Shoots four peas at a time
-(requires firepea)
+(requires repeater)
 
 [TWIN_SUNFLOWER]
 Twin Sunflower
@@ -311,7 +415,7 @@ Winter Melon
 
 [WINTER_MELON_TOOLTIP]
 Does heavy damage and slows groups of zombies
-(requires melon-pult)
+(plant Ice Upgrade on melon-pult)
 
 [GOLD_MAGNET]
 Gold Magnet
@@ -354,6 +458,9 @@ Explodes on contact
 
 [GIANT_WALLNUT]
 Giant Wall-nut
+
+[GIANT_WALLNUT_TOOLTIP]
+Rolls down its lane and flattens every zombie in its way
 
 [SPROUT]
 Sprout
@@ -497,26 +604,31 @@ Wall-nuts have hard shells which you can use to protect your other plants.
 
 
 [EXPLODE_NUT_DESCRIPTION_HEADER]
-Proctects other plants just like wall-nut, but explodes when defeated
+Explode-o-nuts protect your other plants just like Wall-nuts, but explode when they are destroyed.
 
-[WALL_NUT_DESCRIPTION]
+[EXPLODE_NUT_DESCRIPTION]
 {SHORTLINE}
-{KEYWORD}Toughness:{STAT} high
+{KEYWORD}Toughness:{STAT} medium
+{KEYWORD}Damage:{STAT} massive, when destroyed
+{KEYWORD}Range:{STAT} all zombies in a small area
 {SHORTLINE}
-{FLAVOR}Explode-o-nut has many famous relatives. His uncle is cherry bomb and his mother is wall-nut and potatemine his cousin.
+{FLAVOR}Explode-o-nut has many famous relatives. His uncle is Cherry Bomb, his mother is Wall-nut and Potato Mine is his cousin.
 
 
 
 [CACTUS_NUT_DESCRIPTION_HEADER]
-Cactus-nuts can only be planted on stones
+Cactus-nuts can only be planted on rocks and shoot homing spikes at zombies anywhere on the lawn.
 
 [CACTUS_NUT_DESCRIPTION]
 {SHORTLINE}
-{KEYWORD}Toughness:{STAT} high
+{KEYWORD}Damage:{STAT} normal
+{KEYWORD}Range:{STAT} homing, any lane
+{KEYWORD}Toughness:{STAT} medium
+{KEYWORD}Special:{STAT} must be planted on rocks
 {SHORTLINE}
-{FLAVOR}Cactus nut is as tough as the stones he is planted on.
-"I don't get the other plants when then wallow around in the dirt", says cactus nut.
-"Stones are so much better, you never get dirty. That's why my spikes always hit their target"
+{FLAVOR}Cactus-nut is as tough as the rocks he is planted on.
+"I don't get the other plants that wallow around in the dirt," says Cactus-nut.
+"Rocks are so much better, you never get dirty. That's why my spikes always hit their target."
 
 
 [CHERRY_BOMB_DESCRIPTION_HEADER]
@@ -551,15 +663,33 @@ Repeaters fire two peas at a time.
 {KEYWORD}Damage:{STAT} normal (for each pea)
 {KEYWORD}Firing speed:{STAT} 2x
 {SHORTLINE}
-{FLAVOR}Repeater is fierce. He's from the streets. He doesn't take attitude from anybody, 
+{FLAVOR}Repeater is fierce. He's from the streets. He doesn't take attitude from anybody,
 plant or zombie, and he shoots peas to keep people at a distance. Secretly, though, Repeater yearns for love.
 
+[FIRE_UPGRADE_DESCRIPTION_HEADER]
+The Fire Upgrade turns plants into their fire version.
+
+[FIRE_UPGRADE_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Peashooter:{STAT} becomes a Fire Peashooter that shoots fireballs (double damage, hits nearby zombies)
+{KEYWORD}Cactus:{STAT} becomes a Fire Cactus
+{KEYWORD}Scaredy-shroom:{STAT} becomes a Fire Scaredy-shroom
+{KEYWORD}Special:{STAT} fire removes the chill from zombies
+{KEYWORD}Usage:{STAT} must be planted on one of the plants above
+{SHORTLINE}
+{FLAVOR}Fire Upgrade doesn't consider himself a plant. "I'm more of a lifestyle," he says,
+warming his hands on a nearby Peashooter.
+
 [SNOW_PEA_DESCRIPTION_HEADER]
-Turns plants into their snow and ice version.
+The Ice Upgrade turns plants into their ice version.
 
 [SNOW_PEA_DESCRIPTION]
 {SHORTLINE}
-{KEYWORD}Damage:{STAT} normal, slows zombies
+{KEYWORD}Peashooter:{STAT} becomes a Snow Pea that shoots frozen peas (normal damage, slows zombies)
+{KEYWORD}Fume-shroom:{STAT} becomes an Ice Fume-shroom
+{KEYWORD}Starfruit:{STAT} becomes a Frost Starfruit
+{KEYWORD}Melon-pult:{STAT} becomes a Winter Melon
+{KEYWORD}Usage:{STAT} must be planted on one of the plants above
 {SHORTLINE}
 {FLAVOR}Folks often tell Snow Pea how "cool" he is, or exhort him to "chill out." They 
 tell him to "stay frosty." Snow Pea just rolls his eyes. He's heard 'em all.
@@ -797,14 +927,14 @@ darkness and excretes light. Plantern's cagey about how he does it. "I'm not gon
 wouldn't use the term 'dark forces,' I just... I think I've said enough."
 
 [PLANTERN_NUT_DESCRIPTION_HEADER]
-PlanternNuts light up fog and protect your other plants with a tough shell.
+Plantern-nuts light up fog and protect your other plants with a tough shell.
 
 [PLANTERN_NUT_DESCRIPTION]
 {SHORTLINE}
 {KEYWORD}Toughness:{STAT} high
 {KEYWORD}Special:{STAT} lets you see through fog
 {SHORTLINE}
-{FLAVOR}"I like to look on the bright side," says PlanternNut. "Even when the bright side is full of zombies."
+{FLAVOR}"I like to look on the bright side," says Plantern-nut. "Even when the bright side is full of zombies."
 
 [CACTUS_DESCRIPTION_HEADER]
 Cactuses shoot spikes that can hit both ground and air targets.
@@ -817,6 +947,20 @@ Cactuses shoot spikes that can hit both ground and air targets.
 {FLAVOR}She's prickly, sure, but Cactus's spikes belie a spongy heart filled with love and goodwill. 
 She just wants to hug and be hugged. Most folks can't hang with that, but Cactus doesn't mind. She's 
 been seeing an armadillo for a while and it really seems to be working out.
+
+[FIRECACTUS_DESCRIPTION_HEADER]
+Fire Cactuses shoot burning spikes that hit ground and air targets and scorch nearby zombies.
+
+[FIRECACTUS_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} double, also hits nearby zombies
+{KEYWORD}Range:{STAT} ground and air
+{KEYWORD}Special:{STAT} removes the chill from zombies
+{SHORTLINE}
+{UPGRADE}Plant Fire Upgrade on Cactus to create Fire Cactus.
+{SHORTLINE}
+{FLAVOR}Fire Cactus still just wants to be hugged. These days, though, people tend to keep their distance.
+The armadillo says it's fine. The armadillo has very thick skin.
 
 [BLOVER_DESCRIPTION_HEADER]
 Blovers blow away all balloon zombies and fog.
@@ -852,6 +996,19 @@ Starfruits shoot stars in 5 directions.
 {SHORTLINE}
 {FLAVOR}"Aw, man," says Starfruit. "I went to the dentist the other day and he said I have four cavities. 
 I've got --count it-- ONE tooth! Four cavities in one tooth? How does this happen?"
+
+[FROST_STARFRUIT_DESCRIPTION_HEADER]
+Frost Starfruits shoot icy stars in 5 directions that slow the zombies they hit.
+
+[FROST_STARFRUIT_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal, slows zombies
+{KEYWORD}Range:{STAT} 5 directions
+{SHORTLINE}
+{UPGRADE}Plant Ice Upgrade on Starfruit to create Frost Starfruit.
+{SHORTLINE}
+{FLAVOR}Frost Starfruit finally found a cure for his toothache: he froze it. "Can't feel a thing,"
+he mumbles. "Haven't been able to feel a thing for weeks."
 
 [PUMPKIN_DESCRIPTION_HEADER]
 Pumpkins protect plants that are within their shells.
@@ -1012,7 +1169,7 @@ like a cat just because the word 'cat' is in my name and I also look like a cat?
 work around here. I refuse to be pigeonholed."
 
 [WINTER_MELON_DESCRIPTION_HEADER]
-Winter Melons do heavy damage and slow groups of zombies.
+Winter Melons do heavy damage and slow groups of zombies. They are made with the Ice Upgrade.
 
 [WINTER_MELON_DESCRIPTION]
 {SHORTLINE}
@@ -1020,7 +1177,8 @@ Winter Melons do heavy damage and slow groups of zombies.
 {KEYWORD}Range:{STAT} lobbed
 {KEYWORD}Firing Speed:{STAT} 1/2x
 {KEYWORD}Special:{STAT} melons damage and freeze nearby enemies on impact
-{KEYWORD}Must be planted on melon-pults
+{SHORTLINE}
+{UPGRADE}Plant Ice Upgrade on Melon-pult to create Winter Melon.
 {SHORTLINE}
 {FLAVOR}Winter Melon tries to calm his nerves. He hears the zombies approach. Will he make it? Will anyone make it?
 
@@ -1876,6 +2034,9 @@ Tangle kelp can only be planted in water
 [ADVICE_SEASHROOM_ON_WATER]
 Sea-shrooms can only be planted in water
 
+[ADVICE_PEACAT_ON_WATER]
+Peacats can only be planted in water
+
 [ADVICE_POTATO_MINE_ON_LILY]
 Potato mines can't be planted on lily pads
 
@@ -2145,6 +2306,9 @@ NO
 [NEW_PLANT]
 YOU GOT A NEW PLANT!
 
+[NEW_SPECIAL_PLANT]
+YOU GOT A SPECIAL PLANT!
+
 [NEXT_LEVEL_BUTTON]
 NEXT LEVEL!
 
@@ -2173,6 +2337,18 @@ You got the shovel!
 Lets you dig up a plant
 to make room for
 another plant
+
+[GLOVE]
+Glove
+
+[GOT_GLOVE]
+You got the glove!
+
+[GLOVE_DESCRIPTION]
+Lets you move a plant
+to another square.
+It needs a moment to recharge
+after each move.
 
 [FOUND_NOTE]
 You found a note:
@@ -3517,13 +3693,13 @@ Hypnotize the lead Zombie Dancer.
 
 
 [PUFF_PULT]
-Puff Pult
+Puff-pult
 
 [PUFF_PULT_TOOLTIP]
 Lobs spore puffs at zombies. Sleeps during the day.
 
 [PUFF_PULT_DESCRIPTION_HEADER]
-Puff Pults lob spore puffs at zombies across their lane.
+Puff-pults lob spore puffs at zombies across their lane.
 
 [PUFF_PULT_DESCRIPTION]
 {SHORTLINE}
@@ -3531,7 +3707,7 @@ Puff Pults lob spore puffs at zombies across their lane.
 {KEYWORD}Range:{STAT} lobbed
 {NOCTURNAL}Sleeps during the day
 {SHORTLINE}
-{FLAVOR}Puff Pult used to let his spores drift wherever the breeze took them. Now he has a much better sense of direction.
+{FLAVOR}Puff-pult used to let his spores drift wherever the breeze took them. Now he has a much better sense of direction.
 
 [ICE_FUME_SHROOM]
 Ice Fume-shroom
@@ -3553,6 +3729,25 @@ Ice Fume-shrooms send freezing blue fumes through every zombie in front of them.
 {SHORTLINE}
 {FLAVOR}Ice Fume-shroom always keeps his cool, even when the neighbors complain about the draft.
 
+[FIRE_SCAREDY_SHROOM]
+Fire Scaredy-shroom
+
+[FIRE_SCAREDY_SHROOM_TOOLTIP]
+Long-ranged shooter of burning spores that hides when enemies get near it. Plant on Scaredy-shroom.
+
+[FIRE_SCAREDY_SHROOM_DESCRIPTION_HEADER]
+Fire Scaredy-shrooms are long-ranged shooters of burning spores that hide when enemies get near them.
+
+[FIRE_SCAREDY_SHROOM_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} double, also hits nearby zombies
+{KEYWORD}Special:{STAT} stops shooting when enemy is close, thaws frozen zombies
+{NOCTURNAL}Sleeps during the day
+{SHORTLINE}
+{UPGRADE}Plant Fire Upgrade on Scaredy-shroom to create Fire Scaredy-shroom.
+{SHORTLINE}
+{FLAVOR}"It's not that I'm brave now," says Fire Scaredy-shroom. "It's that everything near me is on fire."
+
 [DEFLECTOR_NUT]
 Deflector-nut
 
@@ -3565,6 +3760,6 @@ Deflector-nuts protect your plants and send zombie-fired peas back at the zombie
 [DEFLECTOR_NUT_DESCRIPTION]
 {SHORTLINE}
 {KEYWORD}Toughness:{STAT} high
-{KEYWORD}Special:{STAT} reflects zombie peas in its own lane
+{KEYWORD}Special:{STAT} sends peas and fireballs fired by zombies back down its lane as peas
 {SHORTLINE}
 {FLAVOR}"You dropped something," says Deflector-nut. He's always happy to return it.

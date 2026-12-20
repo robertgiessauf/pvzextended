@@ -91,7 +91,7 @@ ChallengeDefinition gChallengeDefs[NUM_CHALLENGE_MODES] = {
 	{ GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS,              11,  ChallengePage::CHALLENGE_PAGE_PUZZLE,      3,  4,  _S("[I_ZOMBIE_ENDLESS]") },
 	{ GameMode::GAMEMODE_UPSELL,                               10,  ChallengePage::CHALLENGE_PAGE_LIMBO,       3,  4,  _S("Upsell") },
 	{ GameMode::GAMEMODE_INTRO,                                10,  ChallengePage::CHALLENGE_PAGE_LIMBO,       2,  3,  _S("Intro") },
-	{ GameMode::GAMEMODE_BONUS_FIRE_UPGRADE,                   0,   ChallengePage::CHALLENGE_PAGE_BONUS,       0,  0,  _S("[REPEATER]") },
+	{ GameMode::GAMEMODE_BONUS_FIRE_UPGRADE,                   0,   ChallengePage::CHALLENGE_PAGE_BONUS,       0,  0,  _S("[FIRE_UPGRADE]") },
 	{ GameMode::GAMEMODE_BONUS_SNOW_UPGRADE,                   1,   ChallengePage::CHALLENGE_PAGE_BONUS,       1,  0,  _S("[SNOW_PEA]") }
 };
 

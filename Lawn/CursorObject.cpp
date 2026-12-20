@@ -142,6 +142,13 @@ void CursorObject::Draw(Graphics* g)
 
     case CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE:
     {
+        if (mBoard->IsMovingPlantWithGlove())
+        {
+            g->DrawImage(IMAGE_ZEN_GARDENGLOVE, -17, 15);
+            float aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, mType, -1, -1) - 25.0f;
+            Plant::DrawSeedType(g, mType, mImitaterType, DrawVariation::VARIATION_NORMAL, -10.0f, aOffsetY);
+            break;
+        }
         Plant* aPlant = mBoard->mPlants.DataArrayGet((unsigned int)mGlovePlantID);
         PottedPlant* aPottedPlant = &mApp->mPlayerInfo->mPottedPlant[aPlant->mPottedPlantIndex];
         if (mBoard->mBackground == BackgroundType::BACKGROUND_MUSHROOM_GARDEN || mBoard->mBackground == BackgroundType::BACKGROUND_ZOMBIQUARIUM)
@@ -237,7 +244,12 @@ void CursorPreview::Update()
     if (mGridX >= 0 && mGridX < MAX_GRID_SIZE_X && mGridY >= 0 && mGridY <= MAX_GRID_SIZE_Y)
     {
         bool aShow = false;
-        if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)
+        if (mBoard->IsMovingPlantWithGlove())
+        {
+            Plant* aGlovePlant = mBoard->mPlants.DataArrayTryToGet((unsigned int)mBoard->mCursorObject->mGlovePlantID);
+            aShow = aGlovePlant && mBoard->CanGloveMovePlantTo(aGlovePlant, mGridX, mGridY) == PlantingReason::PLANTING_OK;
+        }
+        else if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)
         {
             aShow = true;
         }
@@ -275,7 +287,7 @@ void CursorPreview::Draw(Graphics* g)
     {
         aPottedPlant = mApp->mZenGarden->GetPottedPlantInWheelbarrow();
     }
-    else if (mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE)
+    else if (mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE && !mBoard->IsMovingPlantWithGlove())
     {
         aPottedPlant = &mApp->mPlayerInfo->mPottedPlant[mBoard->mPlants.DataArrayGet((unsigned int)mBoard->mCursorObject->mGlovePlantID)->mPottedPlantIndex];
     }

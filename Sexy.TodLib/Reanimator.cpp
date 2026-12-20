@@ -170,7 +170,11 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_PUFFPULT,                            "reanim\\PuffPult.reanim",                          0 },
 	{ ReanimationType::REANIM_ICEFUMESHROOM,                        "reanim\\Fumeshroom.reanim",                        0 },
 	{ ReanimationType::REANIM_DEFLECTORNUT,                         "reanim\\DeflectorNut.reanim",                      0 },
-	{ ReanimationType::REANIM_ICE_GRAVEBUSTER,                      "reanim\\Gravebuster.reanim",                       0 }
+	{ ReanimationType::REANIM_ICE_GRAVEBUSTER,                      "reanim\\Gravebuster.reanim",                       0 },
+	{ ReanimationType::REANIM_RANDOMTORCHWOOD,                     "reanim\\RandomTorchwood.reanim",                   0 },
+	{ ReanimationType::REANIM_FIRESCAREDYSHROOM,                   "reanim\\ScaredyShroom.reanim",                     0 },
+	{ ReanimationType::REANIM_PEACAT,                              "reanim\\Peacat.reanim",                            0 },
+	{ ReanimationType::REANIM_LUMINOUSSHROOM,                      "reanim\\LuminousShroom.reanim",                    0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :
@@ -270,6 +274,55 @@ static void ReanimationUseIceGraveBusterArtwork(ReanimatorDefinition* theDefinit
 				aImage = aIceLeaf2;
 		}
 	}
+}
+
+// Replaces images in a reanim, keeping each replacement's bottom center where the
+// original's was, so a taller or wider image stays attached to the rig.
+static void ReanimationSwapArtwork(ReanimatorDefinition* theDefinition, const char* const theImageNames[][2], int theCount)
+{
+	for (int i = 0; i < theCount; i++)
+	{
+		Image* aOriginal = nullptr;
+		Image* aReplacement = nullptr;
+		bool aLoaded = DefinitionLoadImage(&aOriginal, theImageNames[i][0]) && DefinitionLoadImage(&aReplacement, theImageNames[i][1]);
+		TOD_ASSERT(aLoaded && aOriginal && aReplacement);
+		if (!aLoaded || !aOriginal || !aReplacement)
+			continue;
+
+		float aOffsetX = (aOriginal->GetCelWidth() - aReplacement->GetCelWidth()) * 0.5f;
+		float aOffsetY = (float)(aOriginal->GetCelHeight() - aReplacement->GetCelHeight());
+		for (int aTrackIndex = 0; aTrackIndex < theDefinition->mTrackCount; aTrackIndex++)
+		{
+			ReanimatorTrack& aTrack = theDefinition->mTracks[aTrackIndex];
+			for (int aFrame = 0; aFrame < aTrack.mTransformCount; aFrame++)
+			{
+				ReanimatorTransform& aTransform = aTrack.mTransforms[aFrame];
+				if (aTransform.mImage != aOriginal)
+					continue;
+
+				float aSkewX = DEG_TO_RAD(aTransform.mSkewX);
+				float aSkewY = DEG_TO_RAD(aTransform.mSkewY);
+				aTransform.mTransX += cos(aSkewX) * aTransform.mScaleX * aOffsetX - sin(aSkewY) * aTransform.mScaleY * aOffsetY;
+				aTransform.mTransY += sin(aSkewX) * aTransform.mScaleX * aOffsetX + cos(aSkewY) * aTransform.mScaleY * aOffsetY;
+				aTransform.mImage = aReplacement;
+			}
+		}
+	}
+}
+
+static void ReanimationUseFireScaredyShroomArtwork(ReanimatorDefinition* theDefinition)
+{
+	// Eyes and eyebrows keep the normal Scaredy-shroom images.
+	static const char* const aImageNames[][2] = {
+		{ "IMAGE_REANIM_SCAREDYSHROOM_HEAD",       "IMAGE_REANIM_FIRESCAREDYSHROOM_HEAD"       },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_HEAD2",      "IMAGE_REANIM_FIRESCAREDYSHROOM_HEAD2"      },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_HEAD_INNER", "IMAGE_REANIM_FIRESCAREDYSHROOM_HEAD_INNER" },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_LIPS",       "IMAGE_REANIM_FIRESCAREDYSHROOM_LIPS"       },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_MOUTH",      "IMAGE_REANIM_FIRESCAREDYSHROOM_MOUTH"      },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_STEM",       "IMAGE_REANIM_FIRESCAREDYSHROOM_STEM"       },
+		{ "IMAGE_REANIM_SCAREDYSHROOM_SWEAT",      "IMAGE_REANIM_FIRESCAREDYSHROOM_SWEAT"      }
+	};
+	ReanimationSwapArtwork(theDefinition, aImageNames, (int)LENGTH(aImageNames));
 }
 
 static void ReanimationUseIceFumeArtwork(ReanimatorDefinition* theDefinition)
@@ -1227,6 +1280,8 @@ void ReanimatorEnsureDefinitionLoaded(ReanimationType theReanimType, bool theIsP
 		ReanimationUseIceFumeArtwork(aReanimDef);
 	if (theReanimType == ReanimationType::REANIM_ICE_GRAVEBUSTER && aReanimDef->mTracks)
 		ReanimationUseIceGraveBusterArtwork(aReanimDef);
+	if (theReanimType == ReanimationType::REANIM_FIRESCAREDYSHROOM && aReanimDef->mTracks)
+		ReanimationUseFireScaredyShroomArtwork(aReanimDef);
 	int aDuration = aTimer.GetDuration();
 	if (aDuration > 100)  
 		TodTraceAndLog("LOADING:Long reanim '%s' %d ms on %s", aReanimParams->mReanimFileName, aDuration, gGetCurrentLevelName().c_str());

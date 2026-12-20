@@ -25,19 +25,18 @@
 
 #define PACKETSEED_IMAGES 16
 
-// Acquisition order: adventure plants, shop upgrades, special forms, then bonus rewards.
+// Acquisition order: adventure plants, shop upgrades, special forms, bonus rewards,
+// then special plants (awarded on top of the normal plant, see LawnApp::GetSpecialSeedForLevel).
 // Keep this order in sync with SeedType in ConstEnums.h.
 PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_PEASHOOTER,        nullptr, ReanimationType::REANIM_PEASHOOTER,    0,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    100,    _S("PEASHOOTER") },
     { SeedType::SEED_SUNFLOWER,         nullptr, ReanimationType::REANIM_SUNFLOWER,     1,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     1800,   _S("SUNFLOWER") },
     { SeedType::SEED_CHERRYBOMB,        nullptr, ReanimationType::REANIM_CHERRYBOMB,    3,  150,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHERRY_BOMB") },
     { SeedType::SEED_WALLNUT,           nullptr, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("WALL_NUT") },
-    { SeedType::SEED_DEFLECTORNUT,      nullptr, ReanimationType::REANIM_DEFLECTORNUT,   2, 100,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("DEFLECTOR_NUT") },
     { SeedType::SEED_POTATOMINE,        nullptr, ReanimationType::REANIM_POTATOMINE,    37, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("POTATO_MINE") },
-    { SeedType::SEED_ROCK,              nullptr, ReanimationType::REANIM_ROCK,         22,  175,    750,    PlantSubClass::SUBCLASS_SHOOTER,     150,   _S("CACTUS_NUT") },
-    { SeedType::SEED_EXPLODE_NUT,       nullptr, ReanimationType::REANIM_WALLNUT,       2,  75,    3000,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_NUT") },
+    { SeedType::SEED_CHOMPER,           nullptr, ReanimationType::REANIM_CHOMPER,       31, 150,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHOMPER") },
+    { SeedType::SEED_REPEATER,          nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
     { SeedType::SEED_PUFFSHROOM,        nullptr, ReanimationType::REANIM_PUFFSHROOM,    6,  0,      750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PUFF_SHROOM") },
-    { SeedType::SEED_PUFFPULT,          nullptr, ReanimationType::REANIM_PUFFPULT,       6, 25,     750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("PUFF_PULT") },
     { SeedType::SEED_SUNSHROOM,         nullptr, ReanimationType::REANIM_SUNSHROOM,     7,  25,     750,    PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("SUN_SHROOM") },
     { SeedType::SEED_FUMESHROOM,        nullptr, ReanimationType::REANIM_FUMESHROOM,    9,  75,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FUME_SHROOM") },
     { SeedType::SEED_GRAVEBUSTER,       nullptr, ReanimationType::REANIM_GRAVE_BUSTER,  40, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GRAVE_BUSTER") },
@@ -55,7 +54,6 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_TALLNUT,           nullptr, ReanimationType::REANIM_TALLNUT,       28, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TALL_NUT") },
     { SeedType::SEED_SEASHROOM,         nullptr, ReanimationType::REANIM_SEASHROOM,     39, 0,      3000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SEA_SHROOM") },
     { SeedType::SEED_PLANTERN,          nullptr, ReanimationType::REANIM_PLANTERN,      38, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("PLANTERN") },
-    { SeedType::SEED_PLANTERNNUT,       nullptr, ReanimationType::REANIM_PLANTERNNUT,   38, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PLANTERN_NUT") },
     { SeedType::SEED_CACTUS,            nullptr, ReanimationType::REANIM_CACTUS,        15, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("CACTUS") },
     { SeedType::SEED_BLOVER,            nullptr, ReanimationType::REANIM_BLOVER,        18, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BLOVER") },
     { SeedType::SEED_SPLITPEA,          nullptr, ReanimationType::REANIM_SPLITPEA,      32, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SPLIT_PEA") },
@@ -82,16 +80,24 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_EXPLODE_O_NUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
     { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
     { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,          33, 0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
-    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
+    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("LEFTPEATER") },
     { SeedType::SEED_FIRECACTUS,        nullptr, ReanimationType::REANIM_FIRECACTUS,   15, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FIRECACTUS") },
-    { SeedType::SEED_FROSTSTARFRUIT,         nullptr, ReanimationType::REANIM_FROSTSTARFRUIT,     30, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("STARFRUIT") },
-    { SeedType::SEED_CHOMPER,           nullptr, ReanimationType::REANIM_CHOMPER,       31, 150,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHOMPER") },
+    { SeedType::SEED_FROSTSTARFRUIT,         nullptr, ReanimationType::REANIM_FROSTSTARFRUIT,     30, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FROST_STARFRUIT") },
     { SeedType::SEED_ICEFUMESHROOM,     nullptr, ReanimationType::REANIM_ICEFUMESHROOM,  9, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("ICE_FUME_SHROOM") },
-    { SeedType::SEED_PLASMAPEA,         nullptr, ReanimationType::REANIM_PLASMAPEA,       5,  125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PLASMA_PEA") },
-    { SeedType::SEED_FIREPEA,           nullptr, ReanimationType::REANIM_FIREPEA,       5,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
+    { SeedType::SEED_FIREPEA,           nullptr, ReanimationType::REANIM_FIREPEA,       5,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FIRE_UPGRADE") },
     { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
+    { SeedType::SEED_FIRESCAREDYSHROOM, nullptr, ReanimationType::REANIM_FIRESCAREDYSHROOM, 33, 125, 750, PlantSubClass::SUBCLASS_SHOOTER, 150, _S("FIRE_SCAREDY_SHROOM") },
+    { SeedType::SEED_MINI_PEASHOOTER, nullptr, ReanimationType::REANIM_PEASHOOTER, 0, 50, 750, PlantSubClass::SUBCLASS_SHOOTER, 50, _S("MINI_PEASHOOTER") },
+    { SeedType::SEED_ROCK,              nullptr, ReanimationType::REANIM_ROCK,         22,  175,    750,    PlantSubClass::SUBCLASS_SHOOTER,     150,   _S("CACTUS_NUT") },
+    { SeedType::SEED_DEFLECTORNUT,      nullptr, ReanimationType::REANIM_DEFLECTORNUT,   2, 100,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("DEFLECTOR_NUT") },
+    { SeedType::SEED_PUFFPULT,          nullptr, ReanimationType::REANIM_PUFFPULT,       6, 25,     750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("PUFF_PULT") },
     { SeedType::SEED_ICE_GRAVEBUSTER,   nullptr, ReanimationType::REANIM_ICE_GRAVEBUSTER, 40, 150, 5000, PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_GRAVE_BUSTER") },
-    { SeedType::SEED_MINI_PEASHOOTER, nullptr, ReanimationType::REANIM_PEASHOOTER, 0, 50, 750, PlantSubClass::SUBCLASS_SHOOTER, 50, _S("MINI_PEASHOOTER") }
+    { SeedType::SEED_EXPLODE_NUT,       nullptr, ReanimationType::REANIM_WALLNUT,       2,  75,    3000,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_NUT") },
+    { SeedType::SEED_RANDOMTORCHWOOD,   nullptr, ReanimationType::REANIM_RANDOMTORCHWOOD, 29, 225, 750, PlantSubClass::SUBCLASS_NORMAL,     0,      _S("RANDOM_TORCHWOOD") },
+    { SeedType::SEED_PLASMAPEA,         nullptr, ReanimationType::REANIM_PLASMAPEA,       5,  125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PLASMA_PEA") },
+    { SeedType::SEED_PLANTERNNUT,       nullptr, ReanimationType::REANIM_PLANTERNNUT,   38, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PLANTERN_NUT") },
+    { SeedType::SEED_PEACAT,            nullptr, ReanimationType::REANIM_PEACAT,         0,  150,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PEACAT") },
+    { SeedType::SEED_LUMINOUSSHROOM,    nullptr, ReanimationType::REANIM_LUMINOUSSHROOM, 36, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUMINOUS_SHROOM") }
 };
 
 // Keep the shared image alive for the lifetime of the app; use the normal
@@ -282,6 +288,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     case SeedType::SEED_MINI_PEASHOOTER:
     case SeedType::SEED_PEASHOOTER:
     case SeedType::SEED_SNOWPEA:
+    case SeedType::SEED_REPEATER:
     case SeedType::SEED_FIREPEA:
     case SeedType::SEED_PLASMAPEA:
     case SeedType::SEED_LEFTPEATER:
@@ -503,6 +510,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         break;
     }
     case SeedType::SEED_TORCHWOOD:
+    case SeedType::SEED_RANDOMTORCHWOOD:
         break;
     case SeedType::SEED_MARIGOLD:
         TOD_ASSERT(aBodyReanim);
@@ -519,6 +527,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         mPlantHealth = 1000;
         break;
     case SeedType::SEED_SCAREDYSHROOM:
+    case SeedType::SEED_FIRESCAREDYSHROOM:
         mState = PlantState::STATE_READY;
         break;
     case SeedType::SEED_COBCANNON:
@@ -621,7 +630,7 @@ void Plant::SetSleeping(bool theIsAsleep)
         float aPosY = mY + 40.0f;
         if (mSeedType == SeedType::SEED_FUMESHROOM || mSeedType == SeedType::SEED_ICEFUMESHROOM)
             aPosX += 12.0f;
-        else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
+        else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
             aPosY -= 20.0f;
         else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
             aPosY -= 12.0f;
@@ -840,7 +849,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         aHeadReanim->SetFramesForLayer("anim_shooting");
 
         mShootingCounter = 33;
-        if (mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA ||
+        if (mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA ||
             mSeedType == SeedType::SEED_SPLITPEA || mSeedType == SeedType::SEED_LEFTPEATER)
         {
             aHeadReanim->mAnimRate = 45.0f;
@@ -862,7 +871,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 14.0f);
         mShootingCounter = 200;
     }
-    else if (mSeedType == SeedType::SEED_CATTAIL)
+    else if (mSeedType == SeedType::SEED_CATTAIL || mSeedType == SeedType::SEED_PEACAT)
     {
         PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 30.0f);
         mShootingCounter = 50;
@@ -881,7 +890,8 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         case SeedType::SEED_FUMESHROOM:     mShootingCounter = 50;  break;
         case SeedType::SEED_ICEFUMESHROOM:  mShootingCounter = 50;  break;
         case SeedType::SEED_PUFFSHROOM:     mShootingCounter = 29;  break;
-        case SeedType::SEED_SCAREDYSHROOM:  mShootingCounter = 25;  break;
+        case SeedType::SEED_SCAREDYSHROOM:
+        case SeedType::SEED_FIRESCAREDYSHROOM: mShootingCounter = 25;  break;
         case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
         case SeedType::SEED_PUFFPULT:       mShootingCounter = 32;  break;
         case SeedType::SEED_MELONPULT:
@@ -1068,6 +1078,14 @@ void Plant::UpdateShooter()
                 FindTargetAndFire(mRow, PlantWeapon::WEAPON_SECONDARY);
             }
         }
+        else if (mSeedType == SeedType::SEED_PEACAT)
+        {
+            int aTargetRow;
+            if (FindPeacatTarget(aTargetRow))
+            {
+                FindTargetAndFire(aTargetRow, PlantWeapon::WEAPON_PRIMARY);
+            }
+        }
         else
         {
             FindTargetAndFire(mRow, PlantWeapon::WEAPON_PRIMARY);
@@ -1084,7 +1102,7 @@ void Plant::UpdateShooter()
     }
     if (mLaunchCounter == 25)
     {
-        if (/*mSeedType == SeedType::SEED_FIREPEA || */ mSeedType == SeedType::SEED_LEFTPEATER)
+        if (mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_LEFTPEATER)
         {
             FindTargetAndFire(mRow, PlantWeapon::WEAPON_PRIMARY);
         }
@@ -1488,17 +1506,24 @@ void Plant::UpdateTorchwood()
     Projectile* aProjectile = nullptr;
     while (mBoard->IterateProjectiles(aProjectile))
     {
-        if ((aProjectile->mRow == mRow) && 
-            (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_MINI_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
+        // GetBaseType() maps mini peas to their full-size counterpart; the
+        // Convert* functions keep a mini pea mini.
+        ProjectileType aBaseType = aProjectile->GetBaseType();
+        if ((aProjectile->mRow == mRow) &&
+            (aBaseType == ProjectileType::PROJECTILE_PEA || aBaseType == ProjectileType::PROJECTILE_SNOWPEA))
         {
             Rect aProjectileRect = aProjectile->GetProjectileRect();
             if (GetRectOverlap(aAttackRect, aProjectileRect) >= 10)
             {
-                if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_MINI_PEA)
+                if (mSeedType == SeedType::SEED_RANDOMTORCHWOOD)
+                {
+                    aProjectile->ConvertToRandom(mPlantCol);
+                }
+                else if (aBaseType == ProjectileType::PROJECTILE_PEA)
                 {
                     aProjectile->ConvertToFireball(mPlantCol);
                 }
-                else if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
+                else if (aBaseType == ProjectileType::PROJECTILE_SNOWPEA)
                 {
                     aProjectile->ConvertToPea(mPlantCol);
                 }
@@ -2430,7 +2455,7 @@ void Plant::Squish()
     if (!mIsAsleep)
     {
         if (mSeedType == SeedType::SEED_CHERRYBOMB || mSeedType == SeedType::SEED_JALAPENO ||
-            mSeedType == SeedType::SEED_DOOMSHROOM || mSeedType == SeedType::SEED_ICESHROOM)
+            mSeedType == SeedType::SEED_DOOMSHROOM || mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM)
         {
             DoSpecial();
             return;
@@ -2659,7 +2684,7 @@ void Plant::UpdateAbilities()
 
     if (mSeedType == SeedType::SEED_SQUASH)                                                     UpdateSquash();
     else if (mSeedType == SeedType::SEED_DOOMSHROOM)                                            UpdateDoomShroom();
-    else if (mSeedType == SeedType::SEED_ICESHROOM)                                             UpdateIceShroom();
+    else if (mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM) UpdateIceShroom();
     else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
     else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
     else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -2674,11 +2699,11 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_SUNSHROOM)                                             UpdateSunShroom();
     else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD)                                UpdateProductionPlant();
     else if (mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_ICE_GRAVEBUSTER) UpdateGraveBuster();
-    else if (mSeedType == SeedType::SEED_TORCHWOOD)                                             UpdateTorchwood();
+    else if (mSeedType == SeedType::SEED_TORCHWOOD || mSeedType == SeedType::SEED_RANDOMTORCHWOOD) UpdateTorchwood();
     else if (mSeedType == SeedType::SEED_POTATOMINE)                                            UpdatePotato();
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
-    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)                                         UpdateScaredyShroom();
+    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM) UpdateScaredyShroom();
 
     if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
     {
@@ -2706,11 +2731,15 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
 
 bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 {
-    //if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_FIREPEA)
-    //{
-    //    return true;
-    //}
+    if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER)
+    {
+        return true;
+    }
     if (theUpgradedType == SeedType::SEED_FIREPEA && mSeedType == SeedType::SEED_CACTUS)
+    {
+        return true;
+    }
+    if ((theUpgradedType == SeedType::SEED_FIREPEA || theUpgradedType == SeedType::SEED_FIRESCAREDYSHROOM) && mSeedType == SeedType::SEED_SCAREDYSHROOM)
     {
         return true;
     }
@@ -2800,7 +2829,7 @@ void Plant::UpdateReanimColor()
     {
         aColorOverride = Color(128, 128, 128);
     }
-    else if (IsPartOfUpgradableTo(aSeedType) && mBoard->CanPlantAt(mPlantCol, mRow, aSeedType) == PLANTING_OK)
+    else if (!mBoard->IsMovingPlantWithGlove() && IsPartOfUpgradableTo(aSeedType) && mBoard->CanPlantAt(mPlantCol, mRow, aSeedType) == PLANTING_OK)
     {
         aColorOverride = GetFlashingColor(mBoard->mMainCounter, 90);
     }
@@ -2864,6 +2893,14 @@ void Plant::UpdateReanimColor()
     else
     {
         aBodyReanim->mEnableExtraOverlayDraw = false;
+    }
+
+    // Luminous-shroom: glows brighter and brighter until it flashes.
+    if (mSeedType == SeedType::SEED_LUMINOUSSHROOM && mState == PlantState::STATE_DOINGSPECIAL && !mHighlighted)
+    {
+        int aGlow = TodAnimateCurve(100, 0, mDoSpecialCountdown, 0, 220, TodCurves::CURVE_EASE_IN);
+        aBodyReanim->mExtraAdditiveColor = Color(255, 240, 150, aGlow);
+        aBodyReanim->mEnableExtraAdditiveDraw = true;
     }
 
     aBodyReanim->PropogateColorToAttachments();
@@ -3127,7 +3164,7 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
             aTrackToAttach = "anim_face2";
         }
     }
-    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA ||
+    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_FIREPEA ||
         mSeedType == SeedType::SEED_PLASMAPEA || mSeedType == SeedType::SEED_LEFTPEATER || mSeedType == SeedType::SEED_GATLINGPEA)
     {
         if (theReanimBody->TrackExists("anim_stem"))
@@ -3486,6 +3523,19 @@ void Plant::UpdateShooting()
             }
         }
     }
+    else if (mSeedType == SeedType::SEED_PEACAT)
+    {
+        // Tick 23 of the shot: the tail tip is on its forward swing, left of the head.
+        if (mShootingCounter == 27)
+        {
+            int aTargetRow;
+            Zombie* aZombie = FindPeacatTarget(aTargetRow);
+            if (aZombie)
+            {
+                Fire(aZombie, aTargetRow, PlantWeapon::WEAPON_PRIMARY);
+            }
+        }
+    }
     else if (mSeedType == SeedType::SEED_ROCK)
     {
         if (mShootingCounter == 49)
@@ -3748,6 +3798,7 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
         aHeightOffset -= 5.0f;
         break;
     case SeedType::SEED_SCAREDYSHROOM:
+    case SeedType::SEED_FIRESCAREDYSHROOM:
         aHeightOffset += 5.0f;
         aScaleOffsetFix -= 8.0f;
         break;
@@ -3758,6 +3809,7 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
     case SeedType::SEED_HYPNOSHROOM:
     case SeedType::SEED_MAGNETSHROOM:
     case SeedType::SEED_PEASHOOTER:
+    case SeedType::SEED_REPEATER:
     case SeedType::SEED_FIREPEA:
     case SeedType::SEED_PLASMAPEA:
     case SeedType::SEED_LEFTPEATER:
@@ -3875,7 +3927,7 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
     {
         aHeightOffset += 5.0f;
     }
-    else if (theSeedType == SeedType::SEED_SCAREDYSHROOM)
+    else if (theSeedType == SeedType::SEED_SCAREDYSHROOM || theSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
     {
         aHeightOffset -= 14.0f;
     }
@@ -4067,7 +4119,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
     if (mSeedType == SeedType::SEED_LILYPAD || mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_FROSTSTARFRUIT || mSeedType == SeedType::SEED_TANGLEKELP ||
         mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED || 
         mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_ICE_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
-        mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
+        mSeedType == SeedType::SEED_PEACAT || mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
         return;
 
     if (IsOnBoard() && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mZenGarden->mGardenType == GardenType::GARDEN_MAIN)
@@ -4128,7 +4180,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
         aShadowOffsetX = 0.0f;
         aShadowOffsetY = 47.0f;
     }
-    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
+    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
     {
         aShadowOffsetX = -9.0f;
         aShadowOffsetY = 55.0f;
@@ -4471,15 +4523,6 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
             //TodDrawImageScaledF(&aSeedG, aImage, thePosX + aOffsetX, thePosY + aOffsetY, aSeedG.mScaleX, aSeedG.mScaleY);
             //gLawnApp->mReanimatorCache->DrawCachedPlant(&aSeedG, thePosX + aOffsetX, thePosY + aOffsetY, aSeedType, aDrawVariation);
         }
-        else if (aSeedType == SeedType::SEED_PLASMAPEA) {
-            Image* aImage = IMAGE_PACKET_PLANTS;
-            aImage->mNumCols = PACKETSEED_IMAGES;
-            aImage->mNumTotal = PACKETSEED_IMAGES;
-
-            aSeedG.SetColorizeImages(true);
-            aSeedG.SetColor(Color(175, 225, 255));
-            TodDrawImageCelScaledF(&aSeedG, aImage, thePosX + aOffsetX, thePosY + aOffsetY, 14, 0, aSeedG.mScaleX, aSeedG.mScaleY);
-        }
         else if (aSeedType == SeedType::SEED_EXPLODE_NUT) {
             Image* aImage = IMAGE_PACKET_PLANTS;
             aImage->mNumCols = PACKETSEED_IMAGES;
@@ -4551,6 +4594,19 @@ void Plant::IceZombies()
     if (aBossZombie)
     {
         aBossZombie->BossDestroyFireball();
+    }
+}
+
+// Luminous-shroom: every ghost zombie on screen can be hit for a while, as if it stood next to a Plantern.
+void Plant::ExposeGhosts()
+{
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_GHOST && !aZombie->IsDeadOrDying() && aZombie->GetZombieRect().mX < BOARD_WIDTH)
+        {
+            aZombie->mGhostExposedCounter = LUMINOUS_SHROOM_EXPOSE_TIME;
+        }
     }
 }
 
@@ -4699,6 +4755,16 @@ void Plant::DoSpecial()
         Die();
         break;
     }
+    case SeedType::SEED_LUMINOUSSHROOM:
+    {
+        mApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
+        ExposeGhosts();
+        mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_SCREEN_FLASH);
+        mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_STARBURST);
+
+        Die();
+        break;
+    }
     case SeedType::SEED_POTATOMINE:
     {
         aPosX = mX + mWidth / 2 - 20;
@@ -4838,10 +4904,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aProjectileType = ProjectileType::PROJECTILE_PLASMA_PEA;
         break;
     case SeedType::SEED_PEASHOOTER:
+    case SeedType::SEED_REPEATER:
     case SeedType::SEED_THREEPEATER:
     case SeedType::SEED_SPLITPEA:
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_LEFTPEATER:
+    case SeedType::SEED_PEACAT:
         aProjectileType = ProjectileType::PROJECTILE_PEA;
         break;
     case SeedType::SEED_SNOWPEA:
@@ -4852,6 +4920,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_PUFFPULT:
         aProjectileType = ProjectileType::PROJECTILE_PUFF;
+        break;
+    case SeedType::SEED_FIRESCAREDYSHROOM:
+        aProjectileType = ProjectileType::PROJECTILE_FIREPUFF;
         break;
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_CATTAIL:
@@ -4890,7 +4961,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     {
         mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
     }
-    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_PUFFPULT)
+    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM || mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_PUFFPULT)
     {
         mApp->PlayFoley(FoleyType::FOLEY_PUFF);
     }
@@ -4926,6 +4997,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginX = mX + 20;
         aOriginY = mY - 3;
     }
+    else if (mSeedType == SeedType::SEED_PEACAT)
+    {
+        // The tail tip at release (frame 36 of Peacat.reanim) is at (8, 45); a pea is drawn 14px right of and below its origin.
+        aOriginX = mX - 6;
+        aOriginY = mY + 31;
+    }
     else if (mSeedType == SeedType::SEED_ROCK) // TODO: position of spike here?
     {
         aOriginX = mX + 20;
@@ -4941,7 +5018,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginX = mX + 12;
         aOriginY = mY - 56;
     }
-    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
+    else if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
     {
         int aOffsetX, aOffsetY;
         GetPeaHeadOffset(aOffsetX, aOffsetY);
@@ -4990,7 +5067,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginX = mX + 45;
         aOriginY = mY + 10;
     }
-    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
+    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
     {
         aOriginX = mX + 29;
         aOriginY = mY + 21;
@@ -5033,13 +5110,19 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
         mApp->AddTodParticle(aOriginX + 18, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE);
     }
-    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
+    else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
     {
         int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
-        mApp->AddTodParticle(aOriginX + 27, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE);
+        TodParticleSystem* aMuzzle = mApp->AddTodParticle(aOriginX + 27, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE);
+        if (aMuzzle && mSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
+        {
+            aMuzzle->OverrideColor(nullptr, FIRE_PUFF_COLOR);
+        }
     }
 
-    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
+    // The Peacat's pea starts behind the head, so it is drawn in front of the plant instead of below it.
+    int aProjectileRenderOrder = mSeedType == SeedType::SEED_PEACAT ? mRenderOrder + 3 : mRenderOrder - 1;
+    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, aProjectileRenderOrder, theRow, aProjectileType);
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
     if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT ||
@@ -5085,7 +5168,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aProjectile->mVelZ = aRangeY / 120.0f - 7.0f;
         aProjectile->mAccZ = 0.115f;
     }
-    else if (mSeedType == SeedType::SEED_THREEPEATER)
+    else if (mSeedType == SeedType::SEED_THREEPEATER || mSeedType == SeedType::SEED_PEACAT)
     {
         if (theRow < mRow)
         {
@@ -5166,7 +5249,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
         if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT)
         {
             if (mSeedType == SeedType::SEED_MINI_PEASHOOTER || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_CACTUS || mSeedType == SeedType::SEED_FIRECACTUS ||
-                mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
+                mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_FIREPEA || mSeedType == SeedType::SEED_PLASMAPEA)
             {
                 needPortalCheck = true;
             }
@@ -5277,6 +5360,26 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
     return aBestZombie;
 }
 
+// The Peacat shoots into its own water lane or the neighbouring one, at whichever zombie is furthest left.
+Zombie* Plant::FindPeacatTarget(int& theTargetRow)
+{
+    theTargetRow = mRow;
+    Zombie* aBestZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
+    for (int aRow = mRow - 1; aRow <= mRow + 1; aRow += 2)
+    {
+        if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || mBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL)
+            continue;
+
+        Zombie* aZombie = FindTargetZombie(aRow, PlantWeapon::WEAPON_PRIMARY);
+        if (aZombie && (aBestZombie == nullptr || aZombie->GetZombieRect().mX < aBestZombie->GetZombieRect().mX))
+        {
+            aBestZombie = aZombie;
+            theTargetRow = aRow;
+        }
+    }
+    return aBestZombie;
+}
+
 int Plant::DistanceToClosestZombie()
 {
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
@@ -5362,7 +5465,7 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
 {
     if (gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED || gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST)
     {
-        if (theSeedType == SeedType::SEED_FIREPEA)
+        if (theSeedType == SeedType::SEED_REPEATER)
         {
             return 1000;
         }
@@ -5476,8 +5579,10 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_HYPNOSHROOM ||
         theSeedtype == SeedType::SEED_DOOMSHROOM ||
         theSeedtype == SeedType::SEED_ICESHROOM ||
+        theSeedtype == SeedType::SEED_LUMINOUSSHROOM ||
         theSeedtype == SeedType::SEED_MAGNETSHROOM ||
         theSeedtype == SeedType::SEED_SCAREDYSHROOM ||
+        theSeedtype == SeedType::SEED_FIRESCAREDYSHROOM ||
         theSeedtype == SeedType::SEED_GLOOMSHROOM;
 }
 
@@ -5487,7 +5592,8 @@ bool Plant::IsAquatic(SeedType theSeedType)
         theSeedType == SeedType::SEED_LILYPAD ||
         theSeedType == SeedType::SEED_TANGLEKELP ||
         theSeedType == SeedType::SEED_SEASHROOM ||
-        theSeedType == SeedType::SEED_CATTAIL;
+        theSeedType == SeedType::SEED_CATTAIL ||
+        theSeedType == SeedType::SEED_PEACAT;
 }
 
 bool Plant::IsFlying(SeedType theSeedtype)
@@ -5504,7 +5610,8 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_SNOWPEA ||
         theSeedtype == SeedType::SEED_FIREPEA ||
         theSeedtype == SeedType::SEED_FIRECACTUS ||
-        theSeedtype == SeedType::SEED_TWINSUNFLOWER || 
+        theSeedtype == SeedType::SEED_FIRESCAREDYSHROOM ||
+        theSeedtype == SeedType::SEED_TWINSUNFLOWER ||
         theSeedtype == SeedType::SEED_SPIKEROCK || 
         theSeedtype == SeedType::SEED_COBCANNON || 
         theSeedtype == SeedType::SEED_GOLD_MAGNET || 
@@ -5555,7 +5662,8 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     case SeedType::SEED_SPIKEWEED:
     case SeedType::SEED_SPIKEROCK:      aRect = Rect(mX + 20,       mY,             mWidth - 50,        mHeight);               break;
     case SeedType::SEED_POTATOMINE:     aRect = Rect(mX,            mY,             mWidth - 25,        mHeight);               break;
-    case SeedType::SEED_TORCHWOOD:      aRect = Rect(mX + 50,       mY,             30,                 mHeight);               break;
+    case SeedType::SEED_TORCHWOOD:
+    case SeedType::SEED_RANDOMTORCHWOOD: aRect = Rect(mX + 50,      mY,             30,                 mHeight);               break;
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SEASHROOM:      aRect = Rect(mX + 60,       mY,             230,                mHeight);               break;
     case SeedType::SEED_FUMESHROOM:
@@ -5586,9 +5694,14 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
     }
-    else if (theSeedType == SeedType::SEED_TORCHWOOD)
+    else if (theSeedType == SeedType::SEED_TORCHWOOD || theSeedType == SeedType::SEED_RANDOMTORCHWOOD)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_FIRE_PEA, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
+    }
+    else if (theSeedType == SeedType::SEED_FIRESCAREDYSHROOM)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
     }
     else if (Plant::IsNocturnal(theSeedType))
@@ -5597,6 +5710,11 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     }
     else if (theSeedType == SeedType::SEED_PLASMAPEA) {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_PLASMA_PEA, true);
+    }
+    else if (theSeedType == SeedType::SEED_FIREPEA)
+    {
+        // The fire upgrade can turn a Scaredy-shroom into a Fire Scaredy-shroom.
+        PreloadPlantResources(SeedType::SEED_FIRESCAREDYSHROOM);
     }
 }
 

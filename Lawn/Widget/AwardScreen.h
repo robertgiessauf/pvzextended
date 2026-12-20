@@ -28,6 +28,8 @@ public:
 	int					mAchievementCounter;
 	AwardType			mAwardType;
 	bool				mShowAchievements;
+	SeedType			mSpecialSeed;			// Special plant earned with this level, shown on its own page after the normal award.
+	bool				mShowingSpecialSeed;
 	bool				mWasDrawn;
 	SexyString			mState;
 	Sexy::Slider* mSlider;

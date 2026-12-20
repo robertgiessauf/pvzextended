@@ -127,6 +127,12 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
 		theOffsetY = -40;
 		theHeight += 40;
 	}
+	else if (theSeedType == SeedType::SEED_LUMINOUSSHROOM)
+	{
+		// The lantern's glow reaches about 38px above the tile.
+		theOffsetY = -40;
+		theHeight += 20;
+	}
 	else if (theSeedType == SeedType::SEED_MELONPULT || theSeedType == SeedType::SEED_WINTERMELON)
 	{
 		theOffsetX = -40;
@@ -225,7 +231,7 @@ MemoryImage* ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVar
 	{
 		DrawReanimatorFrame(&aMemoryGraphics, -aOffsetX, -aOffsetY + (theSeedType == SeedType::SEED_IMITATER ? 5 : 0), aPlantDef.mReanimationType, "anim_idle", theDrawVariation);
 
-		if (theSeedType == SeedType::SEED_MINI_PEASHOOTER || theSeedType == SeedType::SEED_PEASHOOTER || theSeedType == SeedType::SEED_SNOWPEA || theSeedType == SeedType::SEED_FIREPEA ||
+		if (theSeedType == SeedType::SEED_MINI_PEASHOOTER || theSeedType == SeedType::SEED_PEASHOOTER || theSeedType == SeedType::SEED_SNOWPEA || theSeedType == SeedType::SEED_REPEATER || theSeedType == SeedType::SEED_FIREPEA ||
 			theSeedType == SeedType::SEED_PLASMAPEA ||
 			theSeedType == SeedType::SEED_LEFTPEATER || theSeedType == SeedType::SEED_GATLINGPEA)
 		{
@@ -264,6 +270,12 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 	float aPosX = 40.0f, aPosY = 40.0f;
 	if (aZombieDef.mReanimationType == ReanimationType::REANIM_ZOMBIE)
 	{
+		const bool aIsGhost = theZombieType == ZombieType::ZOMBIE_GHOST;
+		if (aIsGhost)
+		{
+			aPosY -= 8.0f;  // Ghosts hover above the ground (see Zombie::UpdateReanim).
+		}
+
 		Reanimation aReanim;
 		aReanim.ReanimationInitializeType(aPosX, aPosY, aZombieDef.mReanimationType);
 		aReanim.SetFramesForLayer("anim_idle");
@@ -278,10 +290,11 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 			aReanimFlag.SetFramesForLayer("Zombie_flag");
 			aReanimFlag.Draw(&aMemoryGraphics);
 		}
-		else if (theZombieType == ZombieType::ZOMBIE_PEA_HEAD)
+		else if (theZombieType == ZombieType::ZOMBIE_PEA_HEAD || theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD)
 		{
 			Reanimation aReanimHead;
-			aReanimHead.ReanimationInitializeType(aPosX + 72, aPosY - 2, ReanimationType::REANIM_PEASHOOTER);
+			aReanimHead.ReanimationInitializeType(aPosX + 72, aPosY - 2, theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD ?
+				ReanimationType::REANIM_FIREPEA : ReanimationType::REANIM_PEASHOOTER);
 			aReanimHead.SetFramesForLayer("anim_head_idle");
 			aReanimHead.OverrideScale(-1.0f, 1.0f);
 			aReanimHead.Draw(&aMemoryGraphics);
@@ -326,12 +339,17 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 			aReanim.AssignRenderGroupToTrack("anim_hair", RENDER_GROUP_HIDDEN);
 		}
 
-		if (theZombieType == ZombieType::ZOMBIE_WALLNUT_HEAD)
+		if (theZombieType == ZombieType::ZOMBIE_WALLNUT_HEAD || theZombieType == ZombieType::ZOMBIE_EXPLODONUT_HEAD)
 		{
 			Reanimation aReanimHead;
 			aReanimHead.ReanimationInitializeType(aPosX + 55, aPosY - 2, ReanimationType::REANIM_WALLNUT);
 			aReanimHead.SetFramesForLayer("anim_idle");
 			aReanimHead.OverrideScale(-0.8f, 0.8f);
+			if (theZombieType == ZombieType::ZOMBIE_EXPLODONUT_HEAD)
+			{
+				aReanimHead.mColorOverride = ZOMBIE_EXPLODONUT_HEAD_TINT;
+				aReanim.AssignRenderGroupToPrefix("Zombie_tie", RENDER_GROUP_HIDDEN);
+			}
 			aReanimHead.Draw(&aMemoryGraphics);
 			aReanim.AssignRenderGroupToTrack("Zombie_neck", RENDER_GROUP_HIDDEN);
 			aReanim.AssignRenderGroupToTrack("anim_head1", RENDER_GROUP_HIDDEN);
@@ -361,6 +379,14 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 			aReanim.AssignRenderGroupToTrack("anim_head1", RENDER_GROUP_HIDDEN);
 			aReanim.AssignRenderGroupToTrack("anim_head2", RENDER_GROUP_HIDDEN);
 			aReanim.AssignRenderGroupToTrack("anim_hair", RENDER_GROUP_HIDDEN);
+		}
+
+		if (aIsGhost)
+		{
+			// Match Zombie::DrawReanim: translucent body with a wispy tail instead of legs
+			// (SetupReanimLayers already hid the legs).
+			aReanim.mColorOverride = Color(255, 255, 255, 140);
+			Zombie::DrawGhostTail(&aMemoryGraphics, &aReanim, 0.0f);
 		}
 		aReanim.Draw(&aMemoryGraphics);
 	}
