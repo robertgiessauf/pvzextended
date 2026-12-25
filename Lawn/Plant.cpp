@@ -100,7 +100,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_LUMINOUSSHROOM,    nullptr, ReanimationType::REANIM_LUMINOUSSHROOM, 36, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUMINOUS_SHROOM") },
     { SeedType::SEED_HEALINGALOE,       nullptr, ReanimationType::REANIM_HEALINGALOE,    4,  75,     1500,   PlantSubClass::SUBCLASS_NORMAL,     500,    _S("HEALING_ALOE") },
     { SeedType::SEED_BUTTERMINE,        nullptr, ReanimationType::REANIM_BUTTERMINE,     4,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BUTTER_MINE") },
-    { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") }
+    { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") }
 };
 
 // Keep the shared image alive for the lifetime of the app; use the normal
@@ -1362,6 +1362,7 @@ void Plant::UpdatePotato()
 }
 
 static const int ALOE_HEAL_AMOUNT = 150;
+static const int BUTTER_MINE_STUN_TIME = 800;   // in 1/100 seconds
 
 // Healing Aloe treats every damaged plant in the 3x3 area around it, except itself.
 bool Plant::CanHealPlant(Plant* thePlant)
@@ -4919,14 +4920,14 @@ void Plant::DoSpecial()
             if (aRowDist >= -1 && aRowDist <= 1 && aZombie->EffectedByDamage(aDamageRangeFlags) && GetCircleRectOverlap(aPosX, aPosY, 115, aZombie->GetZombieRect()))
             {
                 aZombie->TakeDamage(40, 0U);
-                aZombie->ApplyButter();
+                aZombie->ApplyButter(BUTTER_MINE_STUN_TIME);
             }
         }
 
         // The puddle lies under the plants and zombies and stays for as long as the zombies are stuck.
         Reanimation* aPuddleReanim = mApp->AddReanimation(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, mRow, 0), ReanimationType::REANIM_BUTTER_PUDDLE);
         aPuddleReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
-        aPuddleReanim->mAnimRate = 12.0f;
+        aPuddleReanim->mAnimRate = aPuddleReanim->mFrameCount * 100.0f / BUTTER_MINE_STUN_TIME;
         Reanimation* aBurstReanim = mApp->AddReanimation(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0), ReanimationType::REANIM_BUTTER_BURST);
         aBurstReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
         aBurstReanim->mAnimRate = 24.0f;

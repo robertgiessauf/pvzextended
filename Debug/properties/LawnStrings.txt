@@ -167,10 +167,10 @@ Butter Mines do little damage, but they stop every zombie nearby in its tracks.
 {SHORTLINE}
 {KEYWORD}Damage:{STAT} light
 {KEYWORD}Range:{STAT} all zombies in a small area
-{KEYWORD}Special:{STAT} butter holds zombies for 4 seconds
+{KEYWORD}Special:{STAT} butter holds zombies for 8 seconds
 {KEYWORD}Usage:{STAT} single use, delayed activation
 {SHORTLINE}
-{FLAVOR}Potato Mine wants to blow things up. Butter Mine just wants everybody to slow down for a moment. "You're all in such a hurry," he says. "Have you tried the popcorn?"
+{FLAVOR}Potato Mine wants to blow things up. Butter Mine just wants everybody to slow down for a moment. "You're all in such a hurry," he says. "Have you tried the toast?"
 
 [VOLT_SHROOM]
 Volt-shroom

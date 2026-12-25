@@ -8750,7 +8750,7 @@ void Zombie::RemoveButter()
     StartZombieSound();
 }
 
-void Zombie::ApplyButter()
+void Zombie::ApplyButter(int theDuration)
 {
     if (!mHasHead || !CanBeFrozen())
         return;
@@ -8758,7 +8758,8 @@ void Zombie::ApplyButter()
     if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_BOSS || IsTangleKelpTarget() || IsBobsledTeamWithSled() || IsFlying())
         return;
 
-    mButteredCounter = 400;
+    // A Kernel-pult hit must not shorten the longer hold of a Butter Mine.
+    mButteredCounter = max(mButteredCounter, theDuration);
     Zombie* aZombie = mBoard->ZombieTryToGet(mRelatedZombieID);
     if (aZombie)
     {
