@@ -1833,6 +1833,7 @@ int Sexy::SOUND_THROW2;
 int Sexy::SOUND_THUNDER;
 int Sexy::SOUND_VASE_BREAKING;
 int Sexy::SOUND_WAKEUP;
+int Sexy::SOUND_VOLT_ZAP;
 int Sexy::SOUND_WATERING;
 int Sexy::SOUND_WINMUSIC;
 int Sexy::SOUND_YUCK;
@@ -2006,6 +2007,7 @@ bool Sexy::ExtractLoadingSoundsResources(ResourceManager *theManager)
 		SOUND_THUNDER = aMgr.GetSoundThrow("SOUND_THUNDER");
 		SOUND_VASE_BREAKING = aMgr.GetSoundThrow("SOUND_VASE_BREAKING");
 		SOUND_WAKEUP = aMgr.GetSoundThrow("SOUND_WAKEUP");
+		SOUND_VOLT_ZAP = aMgr.GetSoundThrow("SOUND_VOLT_ZAP");
 		SOUND_WATERING = aMgr.GetSoundThrow("SOUND_WATERING");
 		SOUND_WINMUSIC = aMgr.GetSoundThrow("SOUND_WINMUSIC");
 		SOUND_YUCK = aMgr.GetSoundThrow("SOUND_YUCK");
@@ -2534,6 +2536,7 @@ static void* gResources[] =
 	&SOUND_JUICY,
 	&SOUND_COFFEE,
 	&SOUND_WAKEUP,
+	&SOUND_VOLT_ZAP,
 	&SOUND_LOWGROAN,
 	&SOUND_LOWGROAN2,
 	&SOUND_PRIZE,
@@ -3360,6 +3363,7 @@ const char* Sexy::GetStringIdById(int theId)
 		case SOUND_JUICY_ID: return "SOUND_JUICY";
 		case SOUND_COFFEE_ID: return "SOUND_COFFEE";
 		case SOUND_WAKEUP_ID: return "SOUND_WAKEUP";
+		case SOUND_VOLT_ZAP_ID: return "SOUND_VOLT_ZAP";
 		case SOUND_LOWGROAN_ID: return "SOUND_LOWGROAN";
 		case SOUND_LOWGROAN2_ID: return "SOUND_LOWGROAN2";
 		case SOUND_PRIZE_ID: return "SOUND_PRIZE";

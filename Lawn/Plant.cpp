@@ -97,7 +97,10 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_PLASMAPEA,         nullptr, ReanimationType::REANIM_PLASMAPEA,       5,  125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PLASMA_PEA") },
     { SeedType::SEED_PLANTERNNUT,       nullptr, ReanimationType::REANIM_PLANTERNNUT,   38, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PLANTERN_NUT") },
     { SeedType::SEED_PEACAT,            nullptr, ReanimationType::REANIM_PEACAT,         0,  150,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PEACAT") },
-    { SeedType::SEED_LUMINOUSSHROOM,    nullptr, ReanimationType::REANIM_LUMINOUSSHROOM, 36, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUMINOUS_SHROOM") }
+    { SeedType::SEED_LUMINOUSSHROOM,    nullptr, ReanimationType::REANIM_LUMINOUSSHROOM, 36, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUMINOUS_SHROOM") },
+    { SeedType::SEED_HEALINGALOE,       nullptr, ReanimationType::REANIM_HEALINGALOE,    4,  75,     1500,   PlantSubClass::SUBCLASS_NORMAL,     500,    _S("HEALING_ALOE") },
+    { SeedType::SEED_BUTTERMINE,        nullptr, ReanimationType::REANIM_BUTTERMINE,     4,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BUTTER_MINE") },
+    { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") }
 };
 
 // Keep the shared image alive for the lifetime of the app; use the normal
@@ -431,6 +434,24 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 
         break;
     }
+    case SeedType::SEED_BUTTERMINE:
+    {
+        TOD_ASSERT(aBodyReanim);
+
+        aBodyReanim->mAnimRate = 12.0f;
+
+        if (IsInPlay())
+        {
+            mStateCountdown = 800;
+        }
+        else
+        {
+            aBodyReanim->SetFramesForLayer("anim_armed");
+            mState = PlantState::STATE_POTATO_ARMED;
+        }
+
+        break;
+    }
     case SeedType::SEED_GRAVEBUSTER:
     case SeedType::SEED_ICE_GRAVEBUSTER:
     {
@@ -634,6 +655,11 @@ void Plant::SetSleeping(bool theIsAsleep)
             aPosY -= 20.0f;
         else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
             aPosY -= 12.0f;
+        else if (mSeedType == SeedType::SEED_VOLTSHROOM)
+        {
+            aPosX += 8.0f;
+            aPosY -= 12.0f;
+        }
 
         Reanimation* aSleepReanim = mApp->AddReanimation(aPosX, aPosY, mRenderOrder + 2, ReanimationType::REANIM_SLEEPING);
         aSleepReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
@@ -711,6 +737,7 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
     case SeedType::SEED_POTATOMINE:
         return 77;
     case SeedType::SEED_SQUASH:
+    case SeedType::SEED_BUTTERMINE:
         return 13;
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -875,6 +902,12 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
     {
         PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 30.0f);
         mShootingCounter = 50;
+    }
+    else if (mSeedType == SeedType::SEED_VOLTSHROOM)
+    {
+        // The cap charges up first; the lightning leaves on frame 12 of the animation.
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 30.0f);
+        mShootingCounter = 42;
     }
     else if (mSeedType == SeedType::SEED_ROCK)
     {
@@ -1289,15 +1322,18 @@ void Plant::UpdatePotato()
             float aRate = RandRangeFloat(12.0f, 15.0f);
             PlayBodyReanim("anim_armed", ReanimLoopType::REANIM_LOOP, 0, aRate);
 
-            Reanimation* aLightReanim = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, GetPlantDefinition(mSeedType).mReanimationType);
-            aLightReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
-            aLightReanim->mAnimRate = aRate - 2.0f;
-            aLightReanim->SetFramesForLayer("anim_glow");
-            aLightReanim->mFrameCount = 10;
-            aLightReanim->ShowOnlyTrack("anim_glow");
-            aLightReanim->SetTruncateDisappearingFrames("anim_glow", false);
-            mLightReanimID = mApp->ReanimationGetID(aLightReanim);
-            aLightReanim->AttachToAnotherReanimation(aBodyReanim, "anim_light");
+            if (mSeedType == SeedType::SEED_POTATOMINE)
+            {
+                Reanimation* aLightReanim = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, GetPlantDefinition(mSeedType).mReanimationType);
+                aLightReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
+                aLightReanim->mAnimRate = aRate - 2.0f;
+                aLightReanim->SetFramesForLayer("anim_glow");
+                aLightReanim->mFrameCount = 10;
+                aLightReanim->ShowOnlyTrack("anim_glow");
+                aLightReanim->SetTruncateDisappearingFrames("anim_glow", false);
+                mLightReanimID = mApp->ReanimationGetID(aLightReanim);
+                aLightReanim->AttachToAnotherReanimation(aBodyReanim, "anim_light");
+            }
 
             mState = PlantState::STATE_POTATO_ARMED;
             mBlinkCountdown = 400 + Sexy::Rand(4000);
@@ -1309,6 +1345,11 @@ void Plant::UpdatePotato()
         {
             DoSpecial();
         }
+        else if (mSeedType == SeedType::SEED_BUTTERMINE)
+        {
+            // The butter wobbles faster the closer a zombie gets.
+            aBodyReanim->mAnimRate = TodAnimateCurve(200, 30, DistanceToClosestZombie(), 13, 32, TodCurves::CURVE_LINEAR);
+        }
         else
         {
             Reanimation* aLightReanim = mApp->ReanimationTryToGet(mLightReanimID);
@@ -1318,6 +1359,87 @@ void Plant::UpdatePotato()
             }
         }
     }
+}
+
+static const int ALOE_HEAL_AMOUNT = 150;
+
+// Healing Aloe treats every damaged plant in the 3x3 area around it, except itself.
+bool Plant::CanHealPlant(Plant* thePlant)
+{
+    if (thePlant == this || thePlant->NotOnGround() || thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
+        return false;
+
+    if (thePlant->mPlantHealth <= 0 || thePlant->mPlantHealth >= thePlant->mPlantMaxHealth || abs(thePlant->mRow - mRow) > 1)
+        return false;
+
+    int aLastCol = thePlant->mPlantCol + (thePlant->mSeedType == SeedType::SEED_COBCANNON ? 1 : 0);
+    return thePlant->mPlantCol <= mPlantCol + 1 && aLastCol >= mPlantCol - 1;
+}
+
+void Plant::UpdateHealingAloe()
+{
+    if (mLaunchCounter > 0)
+        mLaunchCounter--;
+
+    if (mLaunchCounter > 0 || mShootingCounter > 0)
+        return;
+
+    Plant* aPlant = nullptr;
+    while (mBoard->IteratePlants(aPlant))
+    {
+        if (CanHealPlant(aPlant))
+        {
+            // The leaves gather first and unfold when mShootingCounter runs out, see HealNearbyPlants().
+            EndBlink();
+            PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+            mShootingCounter = 48;
+            mLaunchCounter = mLaunchRate;
+            return;
+        }
+    }
+}
+
+void Plant::HealNearbyPlants()
+{
+    bool aSparkles[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};
+    bool aHealedAny = false;
+
+    Plant* aPlant = nullptr;
+    while (mBoard->IteratePlants(aPlant))
+    {
+        if (!CanHealPlant(aPlant))
+            continue;
+
+        aPlant->mPlantHealth = min(aPlant->mPlantHealth + ALOE_HEAL_AMOUNT, aPlant->mPlantMaxHealth);
+        aHealedAny = true;
+
+        // Nuts, pumpkins and Garlic pick their damage image from their health; these parts are hidden once and need to be brought back.
+        Reanimation* aBodyReanim = mApp->ReanimationTryToGet(aPlant->mBodyReanimID);
+        if (aBodyReanim && aPlant->mSeedType == SeedType::SEED_GARLIC && aPlant->mPlantHealth >= aPlant->mPlantMaxHealth / 3)
+        {
+            aBodyReanim->AssignRenderGroupToPrefix("Garlic_stem", RENDER_GROUP_NORMAL);
+        }
+        else if (aBodyReanim && aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
+        {
+            if (aPlant->mPlantHealth > 300)
+                aBodyReanim->AssignRenderGroupToTrack("bigspike3", RENDER_GROUP_NORMAL);
+            if (aPlant->mPlantHealth > 150)
+                aBodyReanim->AssignRenderGroupToTrack("bigspike2", RENDER_GROUP_NORMAL);
+        }
+
+        // One shower of sparkles per square, also when a pumpkin and the plant inside it are both healed.
+        if (!aSparkles[aPlant->mPlantCol][aPlant->mRow])
+        {
+            aSparkles[aPlant->mPlantCol][aPlant->mRow] = true;
+            float aPosX = aPlant->mX + (aPlant->mSeedType == SeedType::SEED_COBCANNON ? 40.0f : 0.0f);
+            Reanimation* aSparkleReanim = mApp->AddReanimation(aPosX, aPlant->mY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aPlant->mRow, 0), ReanimationType::REANIM_HEALING_SPARKLE);
+            aSparkleReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+            aSparkleReanim->mAnimRate = 24.0f;
+        }
+    }
+
+    if (aHealedAny)
+        mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
 }
 
 void Plant::UpdateTanglekelp()
@@ -2460,7 +2582,7 @@ void Plant::Squish()
             DoSpecial();
             return;
         }
-        else if (mSeedType == SeedType::SEED_POTATOMINE && mState != PlantState::STATE_NOTREADY)
+        else if ((mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE) && mState != PlantState::STATE_NOTREADY)
         {
             DoSpecial();
             return;
@@ -2700,7 +2822,8 @@ void Plant::UpdateAbilities()
     else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD)                                UpdateProductionPlant();
     else if (mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_ICE_GRAVEBUSTER) UpdateGraveBuster();
     else if (mSeedType == SeedType::SEED_TORCHWOOD || mSeedType == SeedType::SEED_RANDOMTORCHWOOD) UpdateTorchwood();
-    else if (mSeedType == SeedType::SEED_POTATOMINE)                                            UpdatePotato();
+    else if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE)  UpdatePotato();
+    else if (mSeedType == SeedType::SEED_HEALINGALOE)                                           UpdateHealingAloe();
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM) UpdateScaredyShroom();
@@ -3226,7 +3349,7 @@ void Plant::DoBlink()
     if (NotOnGround() || mShootingCounter != 0)
         return;
 
-    if (mSeedType == SeedType::SEED_POTATOMINE && mState != PlantState::STATE_POTATO_ARMED)
+    if ((mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE) && mState != PlantState::STATE_POTATO_ARMED)
         return;
 
     if (mState == PlantState::STATE_CACTUS_RISING || mState == PlantState::STATE_CACTUS_HIGH || mState == PlantState::STATE_CACTUS_LOWERING ||
@@ -3826,6 +3949,7 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
         break;
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_POTATOMINE:
+    case SeedType::SEED_BUTTERMINE:
         aScaleOffsetFix -= 4.0f;
         break;
     case SeedType::SEED_LILYPAD:
@@ -4782,6 +4906,35 @@ void Plant::DoSpecial()
         Die();
         break;
     }
+    case SeedType::SEED_BUTTERMINE:
+    {
+        mApp->PlaySample(SOUND_POTATO_MINE);
+        mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+        mApp->PlayFoley(FoleyType::FOLEY_KERNEL_SPLAT);
+
+        Zombie* aZombie = nullptr;
+        while (mBoard->IterateZombies(aZombie))
+        {
+            int aRowDist = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ? 0 : aZombie->mRow - mRow;
+            if (aRowDist >= -1 && aRowDist <= 1 && aZombie->EffectedByDamage(aDamageRangeFlags) && GetCircleRectOverlap(aPosX, aPosY, 115, aZombie->GetZombieRect()))
+            {
+                aZombie->TakeDamage(40, 0U);
+                aZombie->ApplyButter();
+            }
+        }
+
+        // The puddle lies under the plants and zombies and stays for as long as the zombies are stuck.
+        Reanimation* aPuddleReanim = mApp->AddReanimation(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, mRow, 0), ReanimationType::REANIM_BUTTER_PUDDLE);
+        aPuddleReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aPuddleReanim->mAnimRate = 12.0f;
+        Reanimation* aBurstReanim = mApp->AddReanimation(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0), ReanimationType::REANIM_BUTTER_BURST);
+        aBurstReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aBurstReanim->mAnimRate = 24.0f;
+        mBoard->ShakeBoard(3, -4);
+
+        Die();
+        break;
+    }
     case SeedType::SEED_INSTANT_COFFEE:
     {
         Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
@@ -4805,7 +4958,7 @@ void Plant::ImitaterMorph()
     Plant* aPlant = mBoard->AddPlant(mPlantCol, mRow, mImitaterType, SeedType::SEED_IMITATER);
 
     FilterEffect aFilter = FilterEffect::FILTER_EFFECT_WASHED_OUT;
-    if (mImitaterType == SeedType::SEED_HYPNOSHROOM || mImitaterType == SeedType::SEED_SQUASH || mImitaterType == SeedType::SEED_POTATOMINE ||
+    if (mImitaterType == SeedType::SEED_HYPNOSHROOM || mImitaterType == SeedType::SEED_SQUASH || mImitaterType == SeedType::SEED_POTATOMINE || mImitaterType == SeedType::SEED_BUTTERMINE || mImitaterType == SeedType::SEED_HEALINGALOE ||
         mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_LILYPAD)
         aFilter = FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT;
 
@@ -4869,6 +5022,102 @@ void Plant::CobCannonFire(int theTargetX, int theTargetY)
     aTrackInstance->mTrackColor = Color::White;
 }
 
+// One lightning bolt between two points. It is built from pieces of at most 130 pixels, so that long bolts stay sharp.
+static void AddVoltBolt(LawnApp* theApp, float theStartX, float theStartY, float theEndX, float theEndY, int theRenderOrder)
+{
+    const float VOLT_BOLT_LENGTH = 120.0f;
+    float aDistance = Distance2D(theStartX, theStartY, theEndX, theEndY);
+    int aPieces = max(1, (int)ceilf(aDistance / 130.0f));
+    float aPieceX = theStartX, aPieceY = theStartY;
+    for (int i = 1; i <= aPieces; i++)
+    {
+        float aNextX = theStartX + (theEndX - theStartX) * i / aPieces;
+        float aNextY = theStartY + (theEndY - theStartY) * i / aPieces;
+        if (i < aPieces)
+        {
+            aNextX += RandRangeFloat(-10.0f, 10.0f);
+            aNextY += RandRangeFloat(-14.0f, 14.0f);
+        }
+
+        float aLength = max(1.0f, Distance2D(aPieceX, aPieceY, aNextX, aNextY));
+        float aCos = (aNextX - aPieceX) / aLength;
+        float aSin = (aNextY - aPieceY) / aLength;
+        float aScaleX = aLength / VOLT_BOLT_LENGTH;
+        float aScaleY = Rand(2) == 0 ? 1.0f : -1.0f;
+
+        Reanimation* aBoltReanim = theApp->AddReanimation(aPieceX, aPieceY, theRenderOrder, ReanimationType::REANIM_VOLT_BOLT);
+        aBoltReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aBoltReanim->mAnimRate = 24.0f;
+        aBoltReanim->mOverlayMatrix.m00 = aCos * aScaleX;
+        aBoltReanim->mOverlayMatrix.m01 = -aSin * aScaleY;
+        aBoltReanim->mOverlayMatrix.m10 = aSin * aScaleX;
+        aBoltReanim->mOverlayMatrix.m11 = aCos * aScaleY;
+
+        aPieceX = aNextX;
+        aPieceY = aNextY;
+    }
+}
+
+// Volt-shroom: the lightning strikes the first zombie in the row and then jumps to nearby zombies, losing strength with every jump.
+void Plant::VoltShroomFire()
+{
+    static const int VOLT_DAMAGE[] = { 25, 20, 15 };
+    const int MAX_HITS = sizeof(VOLT_DAMAGE) / sizeof(VOLT_DAMAGE[0]);
+    const float MAX_JUMP_DISTANCE = 170.0f;
+
+    Zombie* aTarget = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
+    if (aTarget == nullptr)
+        return;
+
+    // The tip of the knob at the moment of discharge.
+    float aStartX = mX + 43.0f;
+    float aStartY = mY - 3.0f + PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
+    int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
+    int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+    mApp->PlayFoley(FoleyType::FOLEY_VOLT_ZAP);
+
+    Zombie* aHitZombies[MAX_HITS];
+    for (int aHit = 0; aHit < MAX_HITS && aTarget; aHit++)
+    {
+        aHitZombies[aHit] = aTarget;
+        Rect aTargetRect = aTarget->GetZombieRect();
+        float aHitX = aTargetRect.mX + aTargetRect.mWidth * 0.5f;
+        float aHitY = aTargetRect.mY + aTargetRect.mHeight * 0.45f;
+        int aTargetRow = aTarget->mRow;
+
+        AddVoltBolt(mApp, aStartX, aStartY, aHitX, aHitY, aRenderOrder);
+        Reanimation* aSparkReanim = mApp->AddReanimation(aHitX, aHitY, aRenderOrder + 1, ReanimationType::REANIM_VOLT_SPARK);
+        aSparkReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aSparkReanim->mAnimRate = 24.0f;
+        aTarget->TakeDamage(VOLT_DAMAGE[aHit], 0U);
+
+        // The next target is the closest zombie in this or a neighbouring row that has not been hit yet.
+        aTarget = nullptr;
+        float aBestDistance = MAX_JUMP_DISTANCE;
+        Zombie* aZombie = nullptr;
+        while (mBoard->IterateZombies(aZombie))
+        {
+            bool aAlreadyHit = false;
+            for (int i = 0; i <= aHit; i++)
+                aAlreadyHit |= aHitZombies[i] == aZombie;
+
+            if (aAlreadyHit || abs(aZombie->mRow - aTargetRow) > 1 || !aZombie->EffectedByDamage(aDamageRangeFlags))
+                continue;
+
+            Rect aZombieRect = aZombie->GetZombieRect();
+            float aDistance = Distance2D(aHitX, aHitY, aZombieRect.mX + aZombieRect.mWidth * 0.5f, aZombieRect.mY + aZombieRect.mHeight * 0.45f);
+            if (aDistance <= aBestDistance)
+            {
+                aBestDistance = aDistance;
+                aTarget = aZombie;
+            }
+        }
+
+        aStartX = aHitX;
+        aStartY = aHitY;
+    }
+}
+
 void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon)
 {
     if (mSeedType == SeedType::SEED_FUMESHROOM || mSeedType == SeedType::SEED_ICEFUMESHROOM)
@@ -4888,6 +5137,16 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     if (mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_FROSTSTARFRUIT)
     {
         StarFruitFire();
+        return;
+    }
+    if (mSeedType == SeedType::SEED_HEALINGALOE)
+    {
+        HealNearbyPlants();
+        return;
+    }
+    if (mSeedType == SeedType::SEED_VOLTSHROOM)
+    {
+        VoltShroomFire();
         return;
     }
 
@@ -5239,7 +5498,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 
         if (!aZombie->mHasHead || aZombie->IsTangleKelpTarget())
         {
-            if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_CHOMPER || mSeedType == SeedType::SEED_TANGLEKELP)
+            if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE || mSeedType == SeedType::SEED_CHOMPER || mSeedType == SeedType::SEED_TANGLEKELP)
             {
                 continue;
             }
@@ -5300,7 +5559,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 }
             }
 
-            if (mSeedType == SeedType::SEED_POTATOMINE)
+            if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE)
             {
                 if ((aZombie->mZombieType == ZombieType::ZOMBIE_POGO && aZombie->mHasObject) ||
                     aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT || aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
@@ -5583,7 +5842,8 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_MAGNETSHROOM ||
         theSeedtype == SeedType::SEED_SCAREDYSHROOM ||
         theSeedtype == SeedType::SEED_FIRESCAREDYSHROOM ||
-        theSeedtype == SeedType::SEED_GLOOMSHROOM;
+        theSeedtype == SeedType::SEED_GLOOMSHROOM ||
+        theSeedtype == SeedType::SEED_VOLTSHROOM;
 }
 
 bool Plant::IsAquatic(SeedType theSeedType)
@@ -5661,6 +5921,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     case SeedType::SEED_CHOMPER:        aRect = Rect(mX + 80,       mY,             40,                 mHeight);               break;
     case SeedType::SEED_SPIKEWEED:
     case SeedType::SEED_SPIKEROCK:      aRect = Rect(mX + 20,       mY,             mWidth - 50,        mHeight);               break;
+    case SeedType::SEED_BUTTERMINE:
     case SeedType::SEED_POTATOMINE:     aRect = Rect(mX,            mY,             mWidth - 25,        mHeight);               break;
     case SeedType::SEED_TORCHWOOD:
     case SeedType::SEED_RANDOMTORCHWOOD: aRect = Rect(mX + 50,      mY,             30,                 mHeight);               break;
@@ -5703,6 +5964,21 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
+    }
+    else if (theSeedType == SeedType::SEED_VOLTSHROOM)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_VOLT_BOLT, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_VOLT_SPARK, true);
+    }
+    else if (theSeedType == SeedType::SEED_HEALINGALOE)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_HEALING_SPARKLE, true);
+    }
+    else if (theSeedType == SeedType::SEED_BUTTERMINE)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_BUTTER_BURST, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_BUTTER_PUDDLE, true);
     }
     else if (Plant::IsNocturnal(theSeedType))
     {

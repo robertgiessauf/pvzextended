@@ -250,6 +250,9 @@ public:
     void                    UpdateDoomShroom();
     void                    UpdateIceShroom();
     void                    UpdatePotato();
+    void                    UpdateHealingAloe();
+    bool                    CanHealPlant(Plant* thePlant);
+    void                    HealNearbyPlants();
     int                     CalcRenderOrder();
     void                    AnimateNuts();
     void                    FlashDeflectorShield();
@@ -266,6 +269,7 @@ public:
     void                    UpdateBlover();
     void                    UpdateCactus();
     void                    StarFruitFire();
+    void                    VoltShroomFire();
     void                    UpdateTanglekelp();
     Reanimation*            AttachBlinkAnim(Reanimation* theReanimBody);
     void                    UpdateReanimColor();

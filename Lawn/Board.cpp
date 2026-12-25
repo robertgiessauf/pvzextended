@@ -3033,7 +3033,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
-	if (aHasLilypad && theSeedType == SeedType::SEED_POTATOMINE)
+	if (aHasLilypad && (theSeedType == SeedType::SEED_POTATOMINE || theSeedType == SeedType::SEED_BUTTERMINE))
 	{
 		return PlantingReason::PLANTING_ONLY_ON_GROUND;
 	}
@@ -3880,7 +3880,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			{
 				DisplayAdvice(_S("[ZEN_ONLY_AQUATIC_PLANTS]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 			}
-			else if (aPlantingSeedType == SeedType::SEED_POTATOMINE)
+			else if (aPlantingSeedType == SeedType::SEED_POTATOMINE || aPlantingSeedType == SeedType::SEED_BUTTERMINE)
 			{
 				DisplayAdvice(_S("[ADVICE_POTATO_MINE_ON_LILY]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_POTATOE_MINE_ON_LILY);
 			}

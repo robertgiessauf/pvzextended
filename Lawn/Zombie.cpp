@@ -6481,7 +6481,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
     if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING)
     {
-        return thePlant->mSeedType == SeedType::SEED_POTATOMINE && thePlant->mState == PlantState::STATE_NOTREADY;
+        return (thePlant->mSeedType == SeedType::SEED_POTATOMINE || thePlant->mSeedType == SeedType::SEED_BUTTERMINE) && thePlant->mState == PlantState::STATE_NOTREADY;
     }
 
     if (thePlant->IsSpiky())
@@ -7196,7 +7196,7 @@ void Zombie::EatPlant(Plant* thePlant)
             return;
         }
     }
-    if (thePlant->mSeedType == SeedType::SEED_POTATOMINE && thePlant->mState != PlantState::STATE_NOTREADY)
+    if ((thePlant->mSeedType == SeedType::SEED_POTATOMINE || thePlant->mSeedType == SeedType::SEED_BUTTERMINE) && thePlant->mState != PlantState::STATE_NOTREADY)
     {
         return;
     }

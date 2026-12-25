@@ -174,7 +174,15 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_RANDOMTORCHWOOD,                     "reanim\\RandomTorchwood.reanim",                   0 },
 	{ ReanimationType::REANIM_FIRESCAREDYSHROOM,                   "reanim\\ScaredyShroom.reanim",                     0 },
 	{ ReanimationType::REANIM_PEACAT,                              "reanim\\Peacat.reanim",                            0 },
-	{ ReanimationType::REANIM_LUMINOUSSHROOM,                      "reanim\\LuminousShroom.reanim",                    0 }
+	{ ReanimationType::REANIM_LUMINOUSSHROOM,                      "reanim\\LuminousShroom.reanim",                    0 },
+	{ ReanimationType::REANIM_HEALINGALOE,                          "reanim\\HealingAloe.reanim",                       0 },
+	{ ReanimationType::REANIM_HEALING_SPARKLE,                      "reanim\\HealingSparkle.reanim",                    0 },
+	{ ReanimationType::REANIM_BUTTERMINE,                           "reanim\\ButterMine.reanim",                        0 },
+	{ ReanimationType::REANIM_BUTTER_BURST,                         "reanim\\ButterBurst.reanim",                       0 },
+	{ ReanimationType::REANIM_BUTTER_PUDDLE,                        "reanim\\ButterPuddle.reanim",                      0 },
+	{ ReanimationType::REANIM_VOLTSHROOM,                           "reanim\\VoltShroom.reanim",                        0 },
+	{ ReanimationType::REANIM_VOLT_BOLT,                            "reanim\\VoltBolt.reanim",                          0 },
+	{ ReanimationType::REANIM_VOLT_SPARK,                           "reanim\\VoltSpark.reanim",                         0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :

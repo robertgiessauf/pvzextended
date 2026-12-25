@@ -599,6 +599,7 @@
 <Sound id="JUICY" path="juicy" />
 <Sound id="COFFEE" path="coffee" />
 <Sound id="WAKEUP" path="wakeup" />
+<Sound id="VOLT_ZAP" path="volt_zap" />
 <Sound id="LOWGROAN" path="lowgroan" />
 <Sound id="LOWGROAN2" path="lowgroan2" />
 <Sound id="PRIZE" path="prize" />

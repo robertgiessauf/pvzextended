@@ -804,6 +804,7 @@ namespace Sexy
 	extern int SOUND_THUNDER;
 	extern int SOUND_VASE_BREAKING;
 	extern int SOUND_WAKEUP;
+	extern int SOUND_VOLT_ZAP;
 	extern int SOUND_WATERING;
 	extern int SOUND_WINMUSIC;
 	extern int SOUND_YUCK2;
@@ -1325,6 +1326,7 @@ namespace Sexy
 		SOUND_JUICY_ID,
 		SOUND_COFFEE_ID,
 		SOUND_WAKEUP_ID,
+		SOUND_VOLT_ZAP_ID,
 		SOUND_LOWGROAN_ID,
 		SOUND_LOWGROAN2_ID,
 		SOUND_PRIZE_ID,

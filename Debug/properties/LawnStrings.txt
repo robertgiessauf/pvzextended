@@ -136,6 +136,59 @@ Luminous-shrooms light up every ghost zombie on the screen, so your plants can h
 {SHORTLINE}
 {FLAVOR}Luminous-shroom used to be afraid of the dark. Then he realized the dark was afraid of him.
 
+[HEALING_ALOE]
+Healing Aloe
+
+[HEALING_ALOE_TOOLTIP]
+Heals all the plants around it
+
+[HEALING_ALOE_DESCRIPTION_HEADER]
+Healing Aloes restore health to damaged plants around them, pumpkins included.
+
+[HEALING_ALOE_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Range:{STAT} all plants in a small area
+{KEYWORD}Healing:{STAT} normal, every 5 seconds
+{KEYWORD}Special:{STAT} can't heal itself
+{SHORTLINE}
+{FLAVOR}"Does it hurt when they bite you there?" asks Healing Aloe. "Then let's put some of me on it." It has the calmest voice in the garden. Nobody has ever asked how it feels about giving away its own gel, and Healing Aloe thinks that's very considerate of everyone.
+
+[BUTTER_MINE]
+Butter Mine
+
+[BUTTER_MINE_TOOLTIP]
+Explodes on contact and covers nearby zombies in butter,
+but takes time to arm itself
+
+[BUTTER_MINE_DESCRIPTION_HEADER]
+Butter Mines do little damage, but they stop every zombie nearby in its tracks.
+
+[BUTTER_MINE_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} light
+{KEYWORD}Range:{STAT} all zombies in a small area
+{KEYWORD}Special:{STAT} butter holds zombies for 4 seconds
+{KEYWORD}Usage:{STAT} single use, delayed activation
+{SHORTLINE}
+{FLAVOR}Potato Mine wants to blow things up. Butter Mine just wants everybody to slow down for a moment. "You're all in such a hurry," he says. "Have you tried the popcorn?"
+
+[VOLT_SHROOM]
+Volt-shroom
+
+[VOLT_SHROOM_TOOLTIP]
+Shoots lightning that jumps to nearby zombies
+
+[VOLT_SHROOM_DESCRIPTION_HEADER]
+Volt-shrooms shoot lightning at the first zombie in their lane. It then jumps to up to two more zombies nearby, even in neighboring lanes.
+
+[VOLT_SHROOM_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal, weaker with every jump
+{KEYWORD}Range:{STAT} the lane, then up to 2 zombies nearby
+{NOCTURNAL}Sleeps during the day
+{SHORTLINE}
+{FLAVOR}Volt-shroom doesn't shake hands anymore. It was funny the first eleven times. These days he waves from a safe distance and keeps his spark for people who deserve it. Zombies deserve it.
+
 [POTATO_MINE]
 Potato Mine
 
@@ -3063,6 +3116,9 @@ Recharge
 
 [WAIT_TIME_SHORT]
 fast
+
+[WAIT_TIME_MEDIUM]
+medium
 
 [WAIT_TIME_LONG]
 slow
