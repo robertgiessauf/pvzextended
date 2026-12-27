@@ -63,7 +63,7 @@ Go through **every** hit and decide whether the new plant needs it too. Commit `
 
 **Shooter**
 - `FindTargetAndFire`: starts `anim_shooting` and sets `mShootingCounter`. The shot leaves when the counter reaches 1, so use
-  about `release frame / animation rate * 100` ticks plus a few (Coconut-pult: frame 14 at 24 fps, counter 62).
+  about `release frame / animation rate * 100` ticks plus a few (Coconut-pult: frame 12 at 20 fps, counter 62).
 - `Fire`: projectile type, throw sound, and origin. Set the origin to where the item is on the release frame.
 - `GetPlantAttackRect`: only if the range is not "the whole lane ahead".
 - `GetDamageRangeFlags`: which zombies it can hit (flying, underwater and so on).

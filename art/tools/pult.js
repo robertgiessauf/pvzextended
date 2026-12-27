@@ -1,20 +1,20 @@
-// Shared rig for catapult plants: a bending arm made of short segments, and toothed or smooth leaves.
+// Shared by the catapult plants: the motion of the original Melon-pult. Also draws toothed or smooth leaves.
 // Angles are in degrees from straight up, positive to the right.
-const { M, chain } = require('./plantkit');
+const { M, chain, load, range } = require('./plantkit');
 const rad = d => d * Math.PI / 180;
 
-// The arm starts at (x, y) leaning by `lean` and bends by `bend` along its length.
-function arm(x, y, lean, bend, count, length) {
-  const segments = [];
-  for (let i = 0; i < count; i++) {
-    const a = lean + bend * (i + .5) / count;
-    segments.push({ x, y, a });
-    x += Math.sin(rad(a)) * length; y -= Math.cos(rad(a)) * length;
-  }
-  return { segments, tip: { x, y, a: lean + bend } };
+// The motion of the original Melon-pult. track(name)(anim, frame) is the matrix of one of its tracks (some names occur
+// twice: the leaves behind it are number 0, those in front the last), and
+// body(anim, frame) is how its body squashes and leans, for an image that is drawn where it stands at rest.
+const inverse = m => { const d = m[0] * m[3] - m[1] * m[2]; return chain([m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, 0, 0], M.move(-m[4], -m[5])); };
+const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+function melonMotion() {
+  const melon = load('Melonpult');
+  const track = (name, last = false) => { const all = melon.tracks.filter(o => o.name === name), { t } = all[last ? all.length - 1 : 0]; return (a, f) => { const o = t[range(melon, a)[0] + f], x = rad(o.kx), y = rad(o.ky);
+    return [Math.cos(x) * o.sx, Math.sin(x) * o.sx, -Math.sin(y) * o.sy, Math.cos(y) * o.sy, o.x, o.y]; }; };
+  const face = track('anim_face'), atRest = inverse(face('anim_idle', 0));
+  return { track, body: (a, f) => chain(face(a, f), atRest) };
 }
-// Puts a sprite whose origin is (0, 0) and that points up at (x, y), turned by `a`.
-const at = (x, y, a = 0, s = 1, sy = s) => chain(M.move(x, y), M.about(0, 0, { r: a, sx: s, sy }));
 
 const num = v => v.toFixed(2);
 // A leaf from (0, 0) to (0, -len). `bow` bends it sideways, `teeth` cuts that many slits into both edges like a palm frond (0 = smooth).
@@ -33,4 +33,4 @@ function leaf(len, width, { bow = 0, teeth = 0, turn = 0, x = 0, y = 0, fat = .4
   const rib = 'M' + Array.from({ length: 9 }, (_, i) => put(...mid(i / 8 * .92))).join('L');
   return { path, rib };
 }
-module.exports = { arm, at, leaf };
+module.exports = { apply, melonMotion, leaf };

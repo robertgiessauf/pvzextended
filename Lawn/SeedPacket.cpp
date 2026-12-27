@@ -428,10 +428,9 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		break;
 
 	case SeedType::SEED_COCONUTPULT:
-		// The leaves reach far to the left of the tile.
-		aScale = 0.4f;
-		aOffsetX = 17.0f;
-		aOffsetY = 14.0f;
+		aScale = 0.46f;
+		aOffsetX = 13.5f;
+		aOffsetY = 15.0f;
 		break;
 
 	case SeedType::SEED_ESPRESSOBUSH:

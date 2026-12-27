@@ -1,7 +1,8 @@
 // Garlic-pult: puts the original Garlic, a stalk and the garlic projectile on the motion of the original Melon-pult.
 // Also builds GarlicBurst (the stinking cloud on a hit), which is the only part that is drawn here.
 // Run: node art/GarlicPult/build.js
-const { Kit, M, chain, keys, rad, ink, soft, line, ell, load, range } = require('../tools/plantkit');
+const { Kit, M, chain, keys, rad, ink, soft, line, ell } = require('../tools/plantkit');
+const { apply, melonMotion } = require('../tools/pult');
 const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ---- the plant. Every image is used as it is; (0, 0) of a part is the point where it is held.
@@ -16,14 +17,10 @@ kit.use('garlic', GARLIC, -30.5, -29.5);    // the middle
 for (let i = 1; i <= 4; i++) kit.use('stink' + i, 'Garlic_stink' + i, -9.5, -60);
 
 const IDLE = 31, SHOOT = 38, RELEASE = 12, GROW = 27;
-const melon = load('Melonpult'), rest = [41, 72], inverse = m => { const d = m[0] * m[3] - m[1] * m[2]; return chain([m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, 0, 0], M.move(-m[4], -m[5])); };
-const track = name => (a, f) => { const o = melon.tracks.find(t => t.name === name).t[range(melon, a)[0] + f], x = o.kx * Math.PI / 180, y = o.ky * Math.PI / 180;
-  return [Math.cos(x) * o.sx, Math.sin(x) * o.sx, -Math.sin(y) * o.sy, Math.cos(y) * o.sy, o.x, o.y]; };
-const melonBody = track('anim_face'), melonStalk = track('Melonpult_stalk'), basket = track('Cabbagepult_basket'), bodyAtRest = inverse(melonBody('anim_idle', 0));
-const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const { track, body: melonBody } = melonMotion(), melonStalk = track('Melonpult_stalk'), basket = track('Cabbagepult_basket');
 
 // The body squashes and leans like the melon does.
-const body = (a, f) => chain(melonBody(a, f), bodyAtRest, M.move(...rest), M.about(0, 0, { sx: BODY_SCALE, sy: BODY_SCALE }));
+const body = (a, f) => chain(melonBody(a, f), M.move(41, 72), M.about(0, 0, { sx: BODY_SCALE, sy: BODY_SCALE }));
 // The stalk bends like the melon's, but starts at the tip of the garlic. Upright, its lowest coil sits on the tip.
 const stalk = (a, f) => { const m = melonStalk(a, f), up = Math.max(0, Math.min(1, Math.atan2(m[1], m[0]) / 1.3)); return chain(M.move(...apply(body(a, f), .2, -54.5)), [m[0], m[1], m[2], m[3], 0, 0], M.move(-2.5 * up, 5 * up)); };
 // The garlic turns like the basket and is held at its side, a little below the middle.

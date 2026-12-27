@@ -36,7 +36,8 @@ Running a script overwrites the PNGs in `Debug/reanim/`, so check `git status` f
 
 ## New plant art
 
-Copy the closest `art/<Name>/build.js`. It uses `art/tools/plantkit.js`; `art/tools/pult.js` adds bending catapult arms and leaves.
+Copy the closest `art/<Name>/build.js`. It uses `art/tools/plantkit.js`; `art/tools/pult.js` adds the motion of the original
+Melon-pult (for catapults) and leaves.
 
 1. `kit.part(id, x, y, w, h, svg)`: one sprite as SVG. All parts share the coordinates of the 80x80 lawn tile, y pointing down.
 2. `await kit.renderParts()`: writes `Debug/reanim/<Name>_<id>.png` using headless Edge. If it warns that a part "touches its edge", the

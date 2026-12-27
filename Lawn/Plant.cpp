@@ -922,8 +922,8 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
     }
     else if (mSeedType == SeedType::SEED_COCONUTPULT)
     {
-        // A slow, strained throw; the coconut leaves on frame 14.
-        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
+        // A slow, heavy throw; the coconut leaves on frame 12.
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 20.0f);
         mShootingCounter = 62;
     }
     else if (mSeedType == SeedType::SEED_ROCK)
@@ -5434,8 +5434,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     else if (mSeedType == SeedType::SEED_COCONUTPULT)
     {
         // Where the coconut is in the basket at the moment it leaves.
-        aOriginX = mX + 30;
-        aOriginY = mY - 36;
+        aOriginX = mX + 19;
+        aOriginY = mY - 47;
     }
     else if (mSeedType == SeedType::SEED_GARLICPULT)
     {

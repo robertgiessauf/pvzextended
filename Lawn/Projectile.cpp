@@ -198,7 +198,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	else if (aBaseType == ProjectileType::PROJECTILE_COCONUT || IsGarlicType(aBaseType))
 	{
 		// They are held at this angle when the pult lets go of them.
-		mRotation = aBaseType == ProjectileType::PROJECTILE_COCONUT ? -1.08f : -1.3f;
+		mRotation = -1.3f;
 		mRotationSpeed = RandRangeFloat(-0.08f, -0.03f);
 	}
 	else if (aBaseType == ProjectileType::PROJECTILE_KERNEL)
@@ -699,10 +699,13 @@ void Projectile::UpdateLobMotion()
 		{
 			aMinCollisionZ = 60.0f;
 		}
-		else if (GetBaseType() == ProjectileType::PROJECTILE_MELON || GetBaseType() == ProjectileType::PROJECTILE_WINTERMELON ||
-			GetBaseType() == ProjectileType::PROJECTILE_COCONUT)
+		else if (GetBaseType() == ProjectileType::PROJECTILE_MELON || GetBaseType() == ProjectileType::PROJECTILE_WINTERMELON)
 		{
 			aMinCollisionZ = -35.0f;
+		}
+		else if (GetBaseType() == ProjectileType::PROJECTILE_COCONUT)
+		{
+			aMinCollisionZ = -24.0f;
 		}
 		else if (GetBaseType() == ProjectileType::PROJECTILE_CABBAGE || GetBaseType() == ProjectileType::PROJECTILE_KERNEL ||
 			IsPuffType(GetBaseType()))
