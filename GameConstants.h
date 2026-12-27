@@ -36,10 +36,13 @@ const int           LAST_ADVENTURE_PLANT_REWARD_LEVEL = 48;
 const int           GLOVE_AWARD_LEVEL = 6;
 const int           GLOVE_COOLDOWN = 1500;
 // Special plants run from here to the end of SeedType. They are awarded in that order,
-// on top of the normal plant, after the sub-levels listed in LawnApp.cpp.
+// on top of the normal plant, after the levels listed in LawnApp.cpp.
 const SeedType      FIRST_SPECIAL_SEED = SeedType::SEED_MINI_PEASHOOTER;
 // How long (ticks, 100 per second) a Luminous-shroom leaves ghost zombies exposed.
 const int           LUMINOUS_SHROOM_EXPOSE_TIME = 1000;
+// How long (ticks) a mushroom takes to wake up from a Coffee Bean, and next to an Espresso Bush.
+const int           COFFEE_BEAN_WAKE_UP_TIME = 100;
+const int           ESPRESSO_WAKE_UP_TIME = 1000;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;

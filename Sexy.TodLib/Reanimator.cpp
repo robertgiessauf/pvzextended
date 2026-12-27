@@ -182,7 +182,13 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_BUTTER_PUDDLE,                        "reanim\\ButterPuddle.reanim",                      0 },
 	{ ReanimationType::REANIM_VOLTSHROOM,                           "reanim\\VoltShroom.reanim",                        0 },
 	{ ReanimationType::REANIM_VOLT_BOLT,                            "reanim\\VoltBolt.reanim",                          0 },
-	{ ReanimationType::REANIM_VOLT_SPARK,                           "reanim\\VoltSpark.reanim",                         0 }
+	{ ReanimationType::REANIM_VOLT_SPARK,                           "reanim\\VoltSpark.reanim",                         0 },
+	{ ReanimationType::REANIM_COCONUTPULT,                          "reanim\\CoconutPult.reanim",                       0 },
+	{ ReanimationType::REANIM_COCONUT_BURST,                        "reanim\\CoconutBurst.reanim",                      0 },
+	{ ReanimationType::REANIM_GARLICPULT,                           "reanim\\GarlicPult.reanim",                        0 },
+	{ ReanimationType::REANIM_GARLIC_BURST,                         "reanim\\GarlicBurst.reanim",                       0 },
+	{ ReanimationType::REANIM_ESPRESSOBUSH,                         "reanim\\EspressoBush.reanim",                      0 },
+	{ ReanimationType::REANIM_ESPRESSO_AROMA,                       "reanim\\EspressoAroma.reanim",                     0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :

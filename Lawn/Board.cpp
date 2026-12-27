@@ -2303,6 +2303,8 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 
 	if (theSeedType == SeedType::SEED_CABBAGEPULT ||
 		theSeedType == SeedType::SEED_PUFFPULT ||
+		theSeedType == SeedType::SEED_COCONUTPULT ||
+		theSeedType == SeedType::SEED_GARLICPULT ||
 		theSeedType == SeedType::SEED_KERNELPULT ||
 		theSeedType == SeedType::SEED_MELONPULT ||
 		theSeedType == SeedType::SEED_WINTERMELON)
@@ -2939,7 +2941,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_NOT_HERE;
 		}
 
-		if (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 ||
+		// A mushroom that an Espresso Bush is still waking up can be woken faster with a Coffee Bean.
+		if (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || (aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 && aPlantOnLawn.mNormalPlant->mWakeUpCounter <= COFFEE_BEAN_WAKE_UP_TIME) ||
 			aPlantOnLawn.mNormalPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
 		{
 			return PlantingReason::PLANTING_NEEDS_SLEEPING;

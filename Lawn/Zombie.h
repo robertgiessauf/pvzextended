@@ -172,6 +172,7 @@ public:
     void                            ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Zombie* theParentZombie, int theFromWave);
     void                            Animate();
     void                            CheckIfPreyCaught();
+    bool                            CanChew();
     void                            EatZombie(Zombie* theZombie);
     void                            EatPlant(Plant* thePlant);
     void                            Update();
@@ -241,6 +242,8 @@ public:
     void                            BungeeStealTarget();
     void                            BungeeLiftTarget();
     void                            UpdateYuckyFace();
+    void                            GetNeighborLanes(bool& theCanGoUp, bool& theCanGoDown);
+    void                            ApplyGarlic();
     void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
     void                            HitIceTrap();
     int                             GetHelmDamageIndex();
@@ -310,6 +313,9 @@ public:
     void                            BobsledBurn();
     bool                            IsBobsledTeamWithSled();
     bool                            CanBeFrozen();
+    bool                            CanBeKnockedBack();
+    float                           GetKnockBackDistance();
+    void                            KnockBack(float theDistance);
     bool                            CanBeChilled();
     void                            UpdateZombieSnorkel();
     void                            ReanimIgnoreClipRect(const char* theTrackName, bool theIgnoreClipRect);

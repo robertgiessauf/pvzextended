@@ -812,7 +812,8 @@ enum ProjectileMotion
     MOTION_BACKWARDS = 6,  
     MOTION_STAR = 7,  
     MOTION_FLOAT_OVER = 8,  
-    MOTION_HOMING = 9   
+    MOTION_HOMING = 9,
+    MOTION_KNOCKBACK = 10   // Has hit: invisible, pushes the zombie it hit until mCobTargetX pixels are used up.
 };
 enum ProjectileType
 {
@@ -852,7 +853,10 @@ enum ProjectileType
     PROJECTILE_MINI_FIRESPIKE = 33,
     PROJECTILE_FIREPUFF = 34,
     PROJECTILE_MINI_FIREPUFF = 35,
-    NUM_PROJECTILES = 36
+    PROJECTILE_COCONUT = 36,
+    PROJECTILE_GARLIC_CLOVE = 37,
+    PROJECTILE_GARLIC_BULB = 38,
+    NUM_PROJECTILES = 39
 };
 enum ReanimationType
 {
@@ -1023,6 +1027,12 @@ enum ReanimationType
     REANIM_VOLTSHROOM,
     REANIM_VOLT_BOLT,
     REANIM_VOLT_SPARK,
+    REANIM_COCONUTPULT,
+    REANIM_COCONUT_BURST,
+    REANIM_GARLICPULT,
+    REANIM_GARLIC_BURST,
+    REANIM_ESPRESSOBUSH,
+    REANIM_ESPRESSO_AROMA,
     NUM_REANIMS
 };
 enum ReanimLoopType
@@ -1158,7 +1168,7 @@ enum SeedType
     ENUM_AUTO_VALUE(SEED_SNOWPEA)
     ENUM_AUTO_VALUE(SEED_FIRESCAREDYSHROOM)
     // Special plants: awarded alongside the normal adventure plant, in this order
-    // (three per area, see LawnApp::GetSpecialSeedForLevel).
+    // (after the levels listed in LawnApp.cpp, see LawnApp::GetSpecialSeedForLevel).
     ENUM_AUTO_VALUE(SEED_MINI_PEASHOOTER)
     ENUM_AUTO_VALUE(SEED_ROCK)
     ENUM_AUTO_VALUE(SEED_DEFLECTORNUT)
@@ -1173,6 +1183,9 @@ enum SeedType
     ENUM_AUTO_VALUE(SEED_HEALINGALOE)
     ENUM_AUTO_VALUE(SEED_BUTTERMINE)
     ENUM_AUTO_VALUE(SEED_VOLTSHROOM)
+    ENUM_AUTO_VALUE(SEED_COCONUTPULT)
+    ENUM_AUTO_VALUE(SEED_GARLICPULT)
+    ENUM_AUTO_VALUE(SEED_ESPRESSOBUSH)
     ENUM_AUTO_VALUE(NUM_SEED_TYPES)
     ENUM_AUTO_VALUE(SEED_BEGHOULED_BUTTON_SHUFFLE)
     ENUM_AUTO_VALUE(SEED_BEGHOULED_BUTTON_CRATER)

@@ -74,7 +74,10 @@ enum PlantState
     STATE_ZEN_GARDEN_HAPPY,
     STATE_MARIGOLD_ENDING,
     STATE_FLOWERPOT_INVULNERABLE,
-    STATE_LILYPAD_INVULNERABLE
+    STATE_LILYPAD_INVULNERABLE,
+    // A Garlic-pult throws a clove (STATE_NOTREADY), another clove, then a whole bulb.
+    STATE_GARLICPULT_SECOND,
+    STATE_GARLICPULT_BULB
 };
 
 enum PLANT_LAYER
@@ -253,6 +256,13 @@ public:
     void                    UpdateHealingAloe();
     bool                    CanHealPlant(Plant* thePlant);
     void                    HealNearbyPlants();
+    bool                    IsNextTo(Plant* thePlant);
+    void                    UpdateEspressoBush();
+    void                    SpreadEspressoAroma();
+    bool                    CanBeSpedUp();
+    bool                    HasEspressoBushNearby();
+    void                    UpdateAttackAgain();
+    void                    SetGarlicPultState(PlantState theState);
     int                     CalcRenderOrder();
     void                    AnimateNuts();
     void                    FlashDeflectorShield();

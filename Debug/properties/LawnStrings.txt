@@ -189,6 +189,58 @@ Volt-shrooms shoot lightning at the first zombie in their lane. It then jumps to
 {SHORTLINE}
 {FLAVOR}Volt-shroom doesn't shake hands anymore. It was funny the first eleven times. These days he waves from a safe distance and keeps his spark for people who deserve it. Zombies deserve it.
 
+[COCONUT_PULT]
+Coconut-pult
+
+[COCONUT_PULT_TOOLTIP]
+Lobs heavy coconuts that knock zombies back
+
+[COCONUT_PULT_DESCRIPTION_HEADER]
+Coconut-pults throw slowly, but every coconut hits hard and knocks the zombie back.
+
+[COCONUT_PULT_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} very heavy
+{KEYWORD}Range:{STAT} lobbed
+{KEYWORD}Firing Speed:{STAT} 1/2x
+{KEYWORD}Special:{STAT} knocks back any zombie, strong ones not as far
+{SHORTLINE}
+{FLAVOR}Coconut-pult counts to three before every throw. Nobody has ever heard the three. "You have to put your whole trunk into it," he explains, picking bits of shell off the lawn.
+
+[GARLIC_PULT]
+Garlic-pult
+
+[GARLIC_PULT_TOOLTIP]
+Every third throw drives a zombie into another lane
+
+[GARLIC_PULT_DESCRIPTION_HEADER]
+Garlic-pults lob garlic. Every third one is a big, smelly bulb that diverts the zombie into another lane.
+
+[GARLIC_PULT_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} light, normal (big bulb)
+{KEYWORD}Range:{STAT} lobbed
+{KEYWORD}Special:{STAT} every third throw diverts a zombie into another lane
+{SHORTLINE}
+{FLAVOR}Garlic-pult is Garlic's cousin from the countryside. He admires the way Garlic handles zombies, he really does. He just doesn't see why anybody would let them get that close.
+
+[ESPRESSO_BUSH]
+Espresso Bush
+
+[ESPRESSO_BUSH_TOOLTIP]
+Speeds up the plants around it and wakes mushrooms
+
+[ESPRESSO_BUSH_DESCRIPTION_HEADER]
+Espresso Bushes make the plants around them attack faster. In daylight they also wake up sleeping mushrooms.
+
+[ESPRESSO_BUSH_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Range:{STAT} all plants in a small area
+{KEYWORD}Special:{STAT} plants attack 25% faster, once per plant
+{KEYWORD}Special:{STAT} wakes up mushrooms after 10 seconds
+{SHORTLINE}
+{FLAVOR}Espresso Bush hasn't slept since spring. Or was it the spring before? He's fine. He's FINE. He has reorganized the lawn by blade length and has some ideas about your roof.
+
 [POTATO_MINE]
 Potato Mine
 

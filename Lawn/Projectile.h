@@ -69,6 +69,7 @@ public:
     void                    CheckForCollision();
     Zombie*                 FindCollisionTarget();
     void                    UpdateLobMotion();
+    void                    UpdateKnockBack();
     void                    CheckForHighGround();
     bool                    CantHitHighGround();
     void                    DoSplashDamage(Zombie* theZombie);
@@ -86,6 +87,7 @@ public:
     void                    AttachSnowTrail();
     void                    AttachPuffTrail();
     void                    AddImpactParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect);
+    void                    AddImpactReanim(ReanimationType theReanimType, Image* theImage, float theScale);
     int                     GetCobBlastRadius();
     void                    AttachFirePeaReanim(ReanimationType theReanimType);
     bool                    IsSplashDamage(Zombie* theZombie/* = nullptr*/);

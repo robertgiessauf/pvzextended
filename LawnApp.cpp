@@ -2617,26 +2617,19 @@ bool LawnApp::HasGlove()
 	return mPlayerInfo && (HasFinishedAdventure() || mPlayerInfo->mLevel > GLOVE_AWARD_LEVEL);
 }
 
-// Each area awards one special plant after each of these sub-levels, on top of the
-// normal plant. Special plants are handed out in SeedType order from FIRST_SPECIAL_SEED.
-static const int SPECIAL_SEED_SUB_LEVELS[] = { 3, 6, 8 };
-static const int SPECIAL_SEEDS_PER_AREA = sizeof(SPECIAL_SEED_SUB_LEVELS) / sizeof(SPECIAL_SEED_SUB_LEVELS[0]);
+// The levels after which special plants are awarded, on top of the normal plant (13 is 2-3).
+// Special plants are handed out in SeedType order from FIRST_SPECIAL_SEED, one per level.
+static const int SPECIAL_SEED_LEVELS[] = { 3, 6, 8, 13, 16, 18, 23, 26, 28, 33, 36, 38, 43, 46, 47, 48, 49 };
 static const int NUM_SPECIAL_SEEDS = (int)SeedType::NUM_SEED_TYPES - (int)FIRST_SPECIAL_SEED;
+static_assert((int)LENGTH(SPECIAL_SEED_LEVELS) == NUM_SPECIAL_SEEDS, "Every special plant needs a level that awards it");
 
 // Returns which special plant (0 = FIRST_SPECIAL_SEED) finishing theLevel awards, or -1.
 static int GetSpecialSeedIndexForLevel(int theLevel)
 {
-	if (theLevel <= 0 || theLevel > NUM_LEVELS)
-		return -1;
-	int aArea = (theLevel - 1) / LEVELS_PER_AREA;
-	int aSub = (theLevel - 1) % LEVELS_PER_AREA + 1;
-	for (int i = 0; i < SPECIAL_SEEDS_PER_AREA; i++)
+	for (int i = 0; i < NUM_SPECIAL_SEEDS; i++)
 	{
-		if (SPECIAL_SEED_SUB_LEVELS[i] == aSub)
-		{
-			int aIndex = aArea * SPECIAL_SEEDS_PER_AREA + i;
-			return aIndex < NUM_SPECIAL_SEEDS ? aIndex : -1;
-		}
+		if (SPECIAL_SEED_LEVELS[i] == theLevel)
+			return i;
 	}
 	return -1;
 }

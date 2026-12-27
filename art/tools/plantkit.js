@@ -37,15 +37,18 @@ const ell = (cx, cy, rx, ry = rx) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx *
 class Kit {
   constructor(name) { this.name = name; this.parts = {}; }
   part(id, x, y, w, h, svg) { this.parts[id] = { x, y, w, h, svg }; }
-  image(id) { return `IMAGE_REANIM_${this.name}_${id}`.toUpperCase(); }
+  // An image that already exists in Debug/reanim, with its top-left corner at (x, y) of the part.
+  use(id, file, x = 0, y = 0) { this.parts[id] = { x, y, file }; }
+  image(id) { const p = this.parts[id]; return p.file ? `IMAGE_REANIM_${p.file}`.toUpperCase() : `IMAGE_REANIM_${this.name}_${id}`.toUpperCase(); }
   file(id) { return `${IMG}${this.name}_${id}.png`; }
   // All parts are drawn on one page and cut apart, so a plant needs a single browser start.
   async renderParts() {
+    const drawn = Object.entries(this.parts).filter(([, p]) => !p.file);
     let x = 0, y = 0, rowH = 0; const W = 1000, at = {};
-    for (const [id, p] of Object.entries(this.parts)) { if (x + p.w > W) { x = 0; y += rowH + 4; rowH = 0; } at[id] = [x, y]; x += p.w + 4; rowH = Math.max(rowH, p.h); }
-    const H = y + rowH, body = Object.entries(this.parts).map(([id, p]) => `<svg style="position:absolute;left:${at[id][0]}px;top:${at[id][1]}px" width="${p.w}" height="${p.h}" viewBox="${p.x} ${p.y} ${p.w} ${p.h}">${p.svg}</svg>`).join('');
+    for (const [id, p] of drawn) { if (x + p.w > W) { x = 0; y += rowH + 4; rowH = 0; } at[id] = [x, y]; x += p.w + 4; rowH = Math.max(rowH, p.h); }
+    const H = y + rowH, body = drawn.map(([id, p]) => `<svg style="position:absolute;left:${at[id][0]}px;top:${at[id][1]}px" width="${p.w}" height="${p.h}" viewBox="${p.x} ${p.y} ${p.w} ${p.h}">${p.svg}</svg>`).join('');
     const sheet = await screenshot(`<body style="margin:0">${body}`, W, Math.max(H, 500), null);
-    for (const [id, p] of Object.entries(this.parts)) {
+    for (const [id, p] of drawn) {
       const c = crop(sheet, ...at[id], p.w, p.h); let touch = 0, seen = 0;
       for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) { const a = c.px[(j * c.w + i) * 4 + 3]; if (a) seen++; if (a > 12 && (!i || !j || i === c.w - 1 || j === c.h - 1)) touch++; }
       if (!seen) throw new Error(`${id} is empty`);

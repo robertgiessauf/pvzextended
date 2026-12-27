@@ -4833,6 +4833,143 @@ void Zombie::ShowYuckyFace(bool theShow)
     }
 }
 
+// Which of the lanes above and below a zombie can be driven into: they need the same kind of ground.
+void Zombie::GetNeighborLanes(bool& theCanGoUp, bool& theCanGoDown)
+{
+    theCanGoUp = true;
+    theCanGoDown = true;
+    bool aIsPool = mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL;
+    if (!mBoard->RowCanHaveZombies(mRow - 1))
+    {
+        theCanGoUp = false;
+    }
+    else if (mBoard->mPlantRow[mRow - 1] == PlantRowType::PLANTROW_POOL && !aIsPool)
+    {
+        theCanGoUp = false;
+    }
+    else if (mBoard->mPlantRow[mRow - 1] != PlantRowType::PLANTROW_POOL && aIsPool)
+    {
+        theCanGoUp = false;
+    }
+    if (!mBoard->RowCanHaveZombies(mRow + 1))
+    {
+        theCanGoDown = false;
+    }
+    else if (mBoard->mPlantRow[mRow + 1] == PlantRowType::PLANTROW_POOL && !aIsPool)
+    {
+        theCanGoDown = false;
+    }
+    else if (mBoard->mPlantRow[mRow + 1] != PlantRowType::PLANTROW_POOL && aIsPool)
+    {
+        theCanGoDown = false;
+    }
+}
+
+// The Garlic-pult's whole bulb: the same as a bite into a Garlic, for the same zombies.
+void Zombie::ApplyGarlic()
+{
+    if (mYuckyFace || mMindControlled || IsDeadOrDying() || !CanChew())
+        return;
+
+    // These animations have to play to their end, so they can't be paused for the grimace.
+    if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN ||
+        mZombiePhase == ZombiePhase::PHASE_SNORKEL_UP_TO_EAT || mZombiePhase == ZombiePhase::PHASE_SNORKEL_DOWN_FROM_EAT ||
+        mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
+        mZombiePhase == ZombiePhase::PHASE_SQUASH_PRE_LAUNCH || mZombiePhase == ZombiePhase::PHASE_SQUASH_RISING ||
+        mZombiePhase == ZombiePhase::PHASE_SQUASH_FALLING || mZombiePhase == ZombiePhase::PHASE_SQUASH_DONE_FALLING)
+        return;
+
+    bool aCanGoUp, aCanGoDown;
+    GetNeighborLanes(aCanGoUp, aCanGoDown);
+    if (!aCanGoUp && !aCanGoDown)
+        return;
+
+    mYuckyFace = true;
+    // There is no bite to swallow first, so the grimace follows after a moment.
+    mYuckyFaceCounter = HasYuckyFaceImage() ? 50 : 0;
+    UpdateAnimSpeed();
+}
+
+static const float KNOCK_BACK_DISTANCE = 40.0f;        // in pixels, for a normal zombie; a tile is 80 wide
+static const float KNOCK_BACK_MAX_DISTANCE = 60.0f;
+static const float KNOCK_BACK_LEFT_EDGE = 10.0f;
+static const float KNOCK_BACK_RIGHT_EDGE = 780.0f;
+static const float KNOCK_BACK_POOL_EDGE = 679.0f;
+
+// The Coconut-pult pushes everything that stands on the ground or swims, except Dr. Zomboss.
+bool Zombie::CanBeKnockedBack()
+{
+    if (mZombieType == ZombieType::ZOMBIE_BOSS || mZombieType == ZombieType::ZOMBIE_BUNGEE || IsDeadOrDying() || IsFlying() || IsTangleKelpTarget())
+        return false;
+
+    if (mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL && mZombieHeight != ZombieHeight::HEIGHT_UP_TO_HIGH_GROUND && mZombieHeight != ZombieHeight::HEIGHT_DOWN_OFF_HIGH_GROUND)
+        return false;
+
+    return
+        mZombiePhase != ZombiePhase::PHASE_RISING_FROM_GRAVE &&
+        mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_IN_VAULT &&
+        mZombiePhase != ZombiePhase::PHASE_DIGGER_TUNNELING &&
+        mZombiePhase != ZombiePhase::PHASE_DOLPHIN_INTO_POOL &&
+        mZombiePhase != ZombiePhase::PHASE_DOLPHIN_IN_JUMP &&
+        mZombiePhase != ZombiePhase::PHASE_SNORKEL_INTO_POOL &&
+        mZombiePhase != ZombiePhase::PHASE_IMP_GETTING_THROWN &&
+        mZombiePhase != ZombiePhase::PHASE_IMP_LANDING &&
+        mZombiePhase != ZombiePhase::PHASE_SQUASH_RISING &&
+        mZombiePhase != ZombiePhase::PHASE_SQUASH_FALLING &&
+        mZombiePhase != ZombiePhase::PHASE_SQUASH_DONE_FALLING;
+}
+
+// Half a tile for a normal zombie. The stronger the zombie, the less it moves: about 18 pixels
+// with a bucket or for a Zomboni, 12 for a Gargantuar.
+float Zombie::GetKnockBackDistance()
+{
+    float aToughness = mBodyMaxHealth + mHelmHealth + mShieldHealth;
+    if (IsBobsledTeamWithSled())
+    {
+        aToughness += mBodyMaxHealth * NUM_BOBSLED_FOLLOWERS;
+    }
+    return min(KNOCK_BACK_MAX_DISTANCE, KNOCK_BACK_DISTANCE * sqrt(270.0f / max(aToughness, 1.0f)));
+}
+
+// Moves the zombie against its walking direction, but never off the lawn.
+void Zombie::KnockBack(float theDistance)
+{
+    float aMoveX;
+    if (IsWalkingBackwards())
+    {
+        aMoveX = -ClampFloat(mPosX - KNOCK_BACK_LEFT_EDGE, 0.0f, theDistance);
+    }
+    else
+    {
+        // A swimming zombie stays in the water, see CheckForPool().
+        float aRightEdge = mInPool ? KNOCK_BACK_POOL_EDGE : KNOCK_BACK_RIGHT_EDGE;
+        aMoveX = ClampFloat(aRightEdge - mPosX, 0.0f, theDistance);
+    }
+
+    mPosX += aMoveX;
+    mX = (int)mPosX;
+
+    // Without a head it would go on chewing where no plant is.
+    if (!mHasHead)
+    {
+        StopEating();
+    }
+
+    // The whole bobsled team sits on the same sled. A hit always lands on the zombie in front.
+    if (GetBobsledPosition() == 0)
+    {
+        for (int i = 0; i < NUM_BOBSLED_FOLLOWERS; i++)
+        {
+            Zombie* aFollower = mBoard->ZombieTryToGet(mFollowerZombieID[i]);
+            if (aFollower)
+            {
+                aFollower->mPosX += aMoveX;
+                aFollower->mX = (int)aFollower->mPosX;
+            }
+        }
+    }
+}
+
 void Zombie::UpdateYuckyFace()
 {
     mYuckyFaceCounter++;
@@ -4875,33 +5012,8 @@ void Zombie::UpdateYuckyFace()
     {
         StartWalkAnim(20);
 
-        bool aCanGoUp = true;
-        bool aCanGoDown = true;
-        bool aIsPool = mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL;
-        if (!mBoard->RowCanHaveZombies(mRow - 1))
-        {
-            aCanGoUp = false;
-        }
-        else if (mBoard->mPlantRow[mRow - 1] == PlantRowType::PLANTROW_POOL && !aIsPool)
-        {
-            aCanGoUp = false;
-        }
-        else if (mBoard->mPlantRow[mRow - 1] != PlantRowType::PLANTROW_POOL && aIsPool)
-        {
-            aCanGoUp = false;
-        }
-        if (!mBoard->RowCanHaveZombies(mRow + 1))
-        {
-            aCanGoDown = false;
-        }
-        else if (mBoard->mPlantRow[mRow + 1] == PlantRowType::PLANTROW_POOL && !aIsPool)
-        {
-            aCanGoDown = false;
-        }
-        else if (mBoard->mPlantRow[mRow + 1] != PlantRowType::PLANTROW_POOL && aIsPool)
-        {
-            aCanGoDown = false;
-        }
+        bool aCanGoUp, aCanGoDown;
+        GetNeighborLanes(aCanGoUp, aCanGoDown);
 
         if (aCanGoDown && !aCanGoUp)
         {
@@ -6946,7 +7058,8 @@ void Zombie::StopEating()
     UpdateAnimSpeed();
 }
 
-void Zombie::CheckIfPreyCaught()
+// False for zombies that crush plants instead, and while a zombie is too busy to eat.
+bool Zombie::CanChew()
 {
     if (mZombieType == ZombieType::ZOMBIE_BUNGEE ||
         mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
@@ -6986,6 +7099,14 @@ void Zombie::CheckIfPreyCaught()
         mZombieHeight == ZombieHeight::HEIGHT_FALLING || 
         !mHasHead || 
         IsFlying())
+        return false;
+
+    return true;
+}
+
+void Zombie::CheckIfPreyCaught()
+{
+    if (!CanChew())
         return;
     
     int aTicksBetweenEats = TICKS_BETWEEN_EATS;

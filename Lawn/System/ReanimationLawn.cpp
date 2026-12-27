@@ -73,6 +73,10 @@ void ReanimatorCache::DrawReanimatorFrame(Graphics* g, float thePosX, float theP
 	{
 		aReanim.AssignRenderGroupToTrack("Cornpult_butter", RENDER_GROUP_HIDDEN);
 	}
+	else if (theReanimationType == ReanimationType::REANIM_GARLICPULT)
+	{
+		aReanim.AssignRenderGroupToPrefix("GarlicPult_bulb", RENDER_GROUP_HIDDEN);
+	}
 	else if (theReanimationType == ReanimationType::REANIM_SUNFLOWER)
 	{
 		aReanim.mAnimTime = 0.15f;
@@ -132,6 +136,13 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
 		// The lantern's glow reaches about 38px above the tile.
 		theOffsetY = -40;
 		theHeight += 20;
+	}
+	else if (theSeedType == SeedType::SEED_COCONUTPULT || theSeedType == SeedType::SEED_GARLICPULT)
+	{
+		theOffsetX = -50;
+		theOffsetY = -45;
+		theWidth += 30;
+		theHeight += 25;
 	}
 	else if (theSeedType == SeedType::SEED_MELONPULT || theSeedType == SeedType::SEED_WINTERMELON)
 	{

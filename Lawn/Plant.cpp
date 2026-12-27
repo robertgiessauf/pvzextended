@@ -100,7 +100,10 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_LUMINOUSSHROOM,    nullptr, ReanimationType::REANIM_LUMINOUSSHROOM, 36, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUMINOUS_SHROOM") },
     { SeedType::SEED_HEALINGALOE,       nullptr, ReanimationType::REANIM_HEALINGALOE,    4,  75,     1500,   PlantSubClass::SUBCLASS_NORMAL,     500,    _S("HEALING_ALOE") },
     { SeedType::SEED_BUTTERMINE,        nullptr, ReanimationType::REANIM_BUTTERMINE,     4,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BUTTER_MINE") },
-    { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") }
+    { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") },
+    { SeedType::SEED_COCONUTPULT,       nullptr, ReanimationType::REANIM_COCONUTPULT,   14, 250,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    600,    _S("COCONUT_PULT") },
+    { SeedType::SEED_GARLICPULT,        nullptr, ReanimationType::REANIM_GARLICPULT,    13, 125,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("GARLIC_PULT") },
+    { SeedType::SEED_ESPRESSOBUSH,      nullptr, ReanimationType::REANIM_ESPRESSOBUSH,  35, 225,    3000,   PlantSubClass::SUBCLASS_NORMAL,     800,    _S("ESPRESSO_BUSH") }
 };
 
 // Keep the shared image alive for the lifetime of the app; use the normal
@@ -434,6 +437,12 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 
         break;
     }
+    case SeedType::SEED_GARLICPULT:
+        SetGarlicPultState(PlantState::STATE_NOTREADY);
+        break;
+    case SeedType::SEED_ESPRESSOBUSH:
+        mLaunchCounter = 100;
+        break;
     case SeedType::SEED_BUTTERMINE:
     {
         TOD_ASSERT(aBodyReanim);
@@ -733,6 +742,8 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
     case SeedType::SEED_PUFFPULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_WINTERMELON:
+    case SeedType::SEED_COCONUTPULT:
+    case SeedType::SEED_GARLICPULT:
         return 13;
     case SeedType::SEED_POTATOMINE:
         return 77;
@@ -909,6 +920,12 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 30.0f);
         mShootingCounter = 42;
     }
+    else if (mSeedType == SeedType::SEED_COCONUTPULT)
+    {
+        // A slow, strained throw; the coconut leaves on frame 14.
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
+        mShootingCounter = 62;
+    }
     else if (mSeedType == SeedType::SEED_ROCK)
     {
         PlayBodyReanim("anim_attack", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 30.0f);
@@ -927,6 +944,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         case SeedType::SEED_FIRESCAREDYSHROOM: mShootingCounter = 25;  break;
         case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
         case SeedType::SEED_PUFFPULT:       mShootingCounter = 32;  break;
+        case SeedType::SEED_GARLICPULT:
         case SeedType::SEED_MELONPULT:
         case SeedType::SEED_WINTERMELON:    mShootingCounter = 36;  break;
         case SeedType::SEED_KERNELPULT:
@@ -1364,17 +1382,19 @@ void Plant::UpdatePotato()
 static const int ALOE_HEAL_AMOUNT = 150;
 static const int BUTTER_MINE_STUN_TIME = 800;   // in 1/100 seconds
 
-// Healing Aloe treats every damaged plant in the 3x3 area around it, except itself.
-bool Plant::CanHealPlant(Plant* thePlant)
+// Healing Aloe and Espresso Bush reach every other plant in the 3x3 area around them.
+bool Plant::IsNextTo(Plant* thePlant)
 {
-    if (thePlant == this || thePlant->NotOnGround() || thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
-        return false;
-
-    if (thePlant->mPlantHealth <= 0 || thePlant->mPlantHealth >= thePlant->mPlantMaxHealth || abs(thePlant->mRow - mRow) > 1)
+    if (thePlant == this || thePlant->NotOnGround() || thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE || abs(thePlant->mRow - mRow) > 1)
         return false;
 
     int aLastCol = thePlant->mPlantCol + (thePlant->mSeedType == SeedType::SEED_COBCANNON ? 1 : 0);
     return thePlant->mPlantCol <= mPlantCol + 1 && aLastCol >= mPlantCol - 1;
+}
+
+bool Plant::CanHealPlant(Plant* thePlant)
+{
+    return IsNextTo(thePlant) && thePlant->mPlantHealth > 0 && thePlant->mPlantHealth < thePlant->mPlantMaxHealth;
 }
 
 void Plant::UpdateHealingAloe()
@@ -1441,6 +1461,136 @@ void Plant::HealNearbyPlants()
 
     if (aHealedAny)
         mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
+}
+
+// An Espresso Bush adds one extra step to every fourth tick of an attack, which makes it 25% faster.
+static const int ESPRESSO_EXTRA_STEP_INTERVAL = 4;
+
+// Everything that attacks again and again: shooters, Chompers, spikes, and the Cob Cannon while it reloads.
+bool Plant::CanBeSpedUp()
+{
+    if (mIsAsleep)
+        return false;
+
+    return
+        mSubclass == PlantSubClass::SUBCLASS_SHOOTER ||
+        mSeedType == SeedType::SEED_CHOMPER ||
+        mSeedType == SeedType::SEED_SPIKEWEED ||
+        mSeedType == SeedType::SEED_SPIKEROCK ||
+        mSeedType == SeedType::SEED_COBCANNON;
+}
+
+bool Plant::HasEspressoBushNearby()
+{
+    Plant* aBush = nullptr;
+    while (mBoard->IteratePlants(aBush))
+    {
+        if (aBush->mSeedType == SeedType::SEED_ESPRESSOBUSH && !aBush->NotOnGround() && aBush->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE && aBush->IsNextTo(this))
+            return true;
+    }
+
+    return false;
+}
+
+// Moves the counters and the animation of an attack on by one more tick, so that they stay in step with each other.
+void Plant::UpdateAttackAgain()
+{
+    if (mSeedType == SeedType::SEED_COBCANNON)
+    {
+        if (mState == PlantState::STATE_COBCANNON_ARMING && mStateCountdown > 0)
+            mStateCountdown--;
+        return;
+    }
+
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim)
+        aBodyReanim->Update();
+
+    if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
+    {
+        UpdateShooting();
+        UpdateShooter();
+        return;
+    }
+
+    if (mStateCountdown > 0)
+        mStateCountdown--;
+
+    if (mSeedType == SeedType::SEED_CHOMPER)
+        UpdateChomper();
+    else
+        UpdateSpikeweed();
+}
+
+// Wakes up the mushrooms around it (they only sleep in daylight) and shows from time to time which plants
+// it has an effect on. How it speeds up attacks is in UpdateAbilities().
+void Plant::UpdateEspressoBush()
+{
+    if (mLaunchCounter > 0)
+        mLaunchCounter--;
+
+    bool aHasGuests = false;
+    Plant* aPlant = nullptr;
+    while (mBoard->IteratePlants(aPlant))
+    {
+        if (!IsNextTo(aPlant))
+            continue;
+
+        if (aPlant->mIsAsleep)
+        {
+            aHasGuests = true;
+            if (aPlant->mWakeUpCounter == 0)
+            {
+                aPlant->mWakeUpCounter = ESPRESSO_WAKE_UP_TIME;
+                mLaunchCounter = 0;
+            }
+        }
+        else if (aPlant->CanBeSpedUp())
+        {
+            aHasGuests = true;
+        }
+    }
+
+    if (aHasGuests && mLaunchCounter == 0 && mShootingCounter == 0)
+    {
+        // It takes a deep breath and blows out the aroma when mShootingCounter runs out, see SpreadEspressoAroma().
+        EndBlink();
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+        mShootingCounter = 70;
+        mLaunchCounter = mLaunchRate;
+    }
+}
+
+void Plant::SpreadEspressoAroma()
+{
+    bool aAroma[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};
+
+    Plant* aPlant = nullptr;
+    while (mBoard->IteratePlants(aPlant))
+    {
+        if (!IsNextTo(aPlant) || !(aPlant->mIsAsleep || aPlant->CanBeSpedUp()) || aAroma[aPlant->mPlantCol][aPlant->mRow])
+            continue;
+
+        aAroma[aPlant->mPlantCol][aPlant->mRow] = true;
+        float aPosX = aPlant->mX + (aPlant->mSeedType == SeedType::SEED_COBCANNON ? 80.0f : 40.0f);
+        Reanimation* aAromaReanim = mApp->AddReanimation(aPosX, aPlant->mY + 30.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aPlant->mRow, 0), ReanimationType::REANIM_ESPRESSO_AROMA);
+        aAromaReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aAromaReanim->mAnimRate = 24.0f;
+    }
+}
+
+// Puts a clove or a whole bulb into the basket; every third throw is a bulb.
+void Plant::SetGarlicPultState(PlantState theState)
+{
+    mState = theState;
+
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim)
+    {
+        bool aIsBulb = theState == PlantState::STATE_GARLICPULT_BULB;
+        aBodyReanim->AssignRenderGroupToPrefix("GarlicPult_bulb", aIsBulb ? RENDER_GROUP_NORMAL : RENDER_GROUP_HIDDEN);
+        aBodyReanim->AssignRenderGroupToPrefix("GarlicPult_clove", aIsBulb ? RENDER_GROUP_HIDDEN : RENDER_GROUP_NORMAL);
+    }
 }
 
 void Plant::UpdateTanglekelp()
@@ -2825,6 +2975,7 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_TORCHWOOD || mSeedType == SeedType::SEED_RANDOMTORCHWOOD) UpdateTorchwood();
     else if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE)  UpdatePotato();
     else if (mSeedType == SeedType::SEED_HEALINGALOE)                                           UpdateHealingAloe();
+    else if (mSeedType == SeedType::SEED_ESPRESSOBUSH)                                          UpdateEspressoBush();
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM) UpdateScaredyShroom();
@@ -2832,6 +2983,10 @@ void Plant::UpdateAbilities()
     if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
     {
         UpdateShooter();
+    }
+    if (mBoard->mMainCounter % ESPRESSO_EXTRA_STEP_INTERVAL == 0 && CanBeSpedUp() && HasEspressoBushNearby())
+    {
+        UpdateAttackAgain();
     }
     if (mDoSpecialCountdown > 0)
     {
@@ -3711,7 +3866,8 @@ void Plant::UpdateShooting()
         {
             Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
         }
-        else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
+        else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON ||
+            mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
         {
             PlantWeapon aPlantWeapon = PlantWeapon::WEAPON_PRIMARY;
             if (mState == PlantState::STATE_KERNELPULT_BUTTER)
@@ -3722,9 +3878,21 @@ void Plant::UpdateShooting()
                 mState = PlantState::STATE_NOTREADY;
                 aPlantWeapon = PlantWeapon::WEAPON_SECONDARY;
             }
+            else if (mState == PlantState::STATE_GARLICPULT_BULB)
+            {
+                aPlantWeapon = PlantWeapon::WEAPON_SECONDARY;
+            }
 
             Zombie* aZombie = FindTargetZombie(mRow, aPlantWeapon);
             Fire(aZombie, mRow, aPlantWeapon);
+
+            if (mSeedType == SeedType::SEED_GARLICPULT)
+            {
+                // The basket is empty now; this is what grows back in it.
+                SetGarlicPultState(
+                    mState == PlantState::STATE_NOTREADY ? PlantState::STATE_GARLICPULT_SECOND :
+                    mState == PlantState::STATE_GARLICPULT_SECOND ? PlantState::STATE_GARLICPULT_BULB : PlantState::STATE_NOTREADY);
+            }
         }
         else
         {
@@ -4300,7 +4468,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
     {
         aShadowOffsetY = 47.0f;
     }
-    else if (mSeedType == SeedType::SEED_KERNELPULT)
+    else if (mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
     {
         aShadowOffsetX = 0.0f;
         aShadowOffsetY = 47.0f;
@@ -4583,7 +4751,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
         aSeedType = theImitaterType;
         aDrawVariation = DrawVariation::VARIATION_IMITATER;
         if (theImitaterType == SeedType::SEED_HYPNOSHROOM || theImitaterType == SeedType::SEED_SQUASH || theImitaterType == SeedType::SEED_POTATOMINE ||
-            theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_LILYPAD)
+            theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_GARLICPULT || theImitaterType == SeedType::SEED_LILYPAD)
             aDrawVariation = DrawVariation::VARIATION_IMITATER_LESS;
     }
     else if (theDrawVariation == DrawVariation::VARIATION_NORMAL && theSeedType == SeedType::SEED_TANGLEKELP)
@@ -4941,7 +5109,7 @@ void Plant::DoSpecial()
         Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
         if (aPlant && aPlant->mIsAsleep)
         {
-            aPlant->mWakeUpCounter = 100;
+            aPlant->mWakeUpCounter = COFFEE_BEAN_WAKE_UP_TIME;
         }
 
         mState = PlantState::STATE_DOINGSPECIAL;
@@ -4960,7 +5128,7 @@ void Plant::ImitaterMorph()
 
     FilterEffect aFilter = FilterEffect::FILTER_EFFECT_WASHED_OUT;
     if (mImitaterType == SeedType::SEED_HYPNOSHROOM || mImitaterType == SeedType::SEED_SQUASH || mImitaterType == SeedType::SEED_POTATOMINE || mImitaterType == SeedType::SEED_BUTTERMINE || mImitaterType == SeedType::SEED_HEALINGALOE ||
-        mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_LILYPAD)
+        mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_GARLICPULT || mImitaterType == SeedType::SEED_LILYPAD)
         aFilter = FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT;
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(aPlant->mBodyReanimID);
@@ -5145,6 +5313,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         HealNearbyPlants();
         return;
     }
+    if (mSeedType == SeedType::SEED_ESPRESSOBUSH)
+    {
+        SpreadEspressoAroma();
+        return;
+    }
     if (mSeedType == SeedType::SEED_VOLTSHROOM)
     {
         VoltShroomFire();
@@ -5204,6 +5377,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     case SeedType::SEED_WINTERMELON:
         aProjectileType = ProjectileType::PROJECTILE_WINTERMELON;
         break;
+    case SeedType::SEED_COCONUTPULT:
+        aProjectileType = ProjectileType::PROJECTILE_COCONUT;
+        break;
+    case SeedType::SEED_GARLICPULT:
+        aProjectileType = thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? ProjectileType::PROJECTILE_GARLIC_BULB : ProjectileType::PROJECTILE_GARLIC_CLOVE;
+        break;
     case SeedType::SEED_COBCANNON:
         aProjectileType = ProjectileType::PROJECTILE_COBBIG;
         break;
@@ -5251,6 +5430,17 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     {
         aOriginX = mX + 25;
         aOriginY = mY - 46;
+    }
+    else if (mSeedType == SeedType::SEED_COCONUTPULT)
+    {
+        // Where the coconut is in the basket at the moment it leaves.
+        aOriginX = mX + 30;
+        aOriginY = mY - 36;
+    }
+    else if (mSeedType == SeedType::SEED_GARLICPULT)
+    {
+        aOriginX = mX + 13;
+        aOriginY = mY - (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 60 : 54);
     }
     else if (mSeedType == SeedType::SEED_CATTAIL)
     {
@@ -5386,7 +5576,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
     if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT ||
-        mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
+        mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
     {
         float aRangeX, aRangeY;
         if (theTargetZombie)
@@ -5980,6 +6170,18 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_BUTTER_BURST, true);
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_BUTTER_PUDDLE, true);
+    }
+    else if (theSeedType == SeedType::SEED_COCONUTPULT)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_COCONUT_BURST, true);
+    }
+    else if (theSeedType == SeedType::SEED_GARLICPULT)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GARLIC_BURST, true);
+    }
+    else if (theSeedType == SeedType::SEED_ESPRESSOBUSH)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ESPRESSO_AROMA, true);
     }
     else if (Plant::IsNocturnal(theSeedType))
     {

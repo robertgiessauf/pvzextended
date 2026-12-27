@@ -48,7 +48,10 @@ ProjectileDefinition gProjectileDefinition[] = {
 	{ ProjectileType::PROJECTILE_MINI_FROSTSTAR, 0, 3   },
 	{ ProjectileType::PROJECTILE_MINI_FIRESPIKE, 0, 6   },
 	{ ProjectileType::PROJECTILE_FIREPUFF,      0,  40  },
-	{ ProjectileType::PROJECTILE_MINI_FIREPUFF, 0,  6   }
+	{ ProjectileType::PROJECTILE_MINI_FIREPUFF, 0,  6   },
+	{ ProjectileType::PROJECTILE_COCONUT,       0,  200 },
+	{ ProjectileType::PROJECTILE_GARLIC_CLOVE,  0,  20  },
+	{ ProjectileType::PROJECTILE_GARLIC_BULB,   0,  40  }
 };
 
 // Each full-size projectile and its mini version. Mini projectiles behave like their
@@ -88,6 +91,16 @@ static bool IsFireType(ProjectileType theBaseType)
 		theBaseType == ProjectileType::PROJECTILE_PLASMA_PEA ||
 		theBaseType == ProjectileType::PROJECTILE_FIRESPIKE ||
 		theBaseType == ProjectileType::PROJECTILE_FIREPUFF;
+}
+
+// What the Garlic-pult throws: the same image, small for a clove and big for the bulb that diverts zombies.
+// The scales are the same in art/GarlicPult/build.js.
+static const float GARLIC_CLOVE_SCALE = 0.6f;
+static const float GARLIC_BULB_SCALE = 0.8f;
+
+static bool IsGarlicType(ProjectileType theBaseType)
+{
+	return theBaseType == ProjectileType::PROJECTILE_GARLIC_CLOVE || theBaseType == ProjectileType::PROJECTILE_GARLIC_BULB;
 }
 
 static ProjectileType GetFullSizeProjectileType(ProjectileType theType)
@@ -181,6 +194,12 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	{
 		mRotation = -2 * PI / 5;  // DEG_TO_RAD(-72.0f);
 		mRotationSpeed = RandRangeFloat(-0.08f, -0.02f);
+	}
+	else if (aBaseType == ProjectileType::PROJECTILE_COCONUT || IsGarlicType(aBaseType))
+	{
+		// They are held at this angle when the pult lets go of them.
+		mRotation = aBaseType == ProjectileType::PROJECTILE_COCONUT ? -1.08f : -1.3f;
+		mRotationSpeed = RandRangeFloat(-0.08f, -0.03f);
 	}
 	else if (aBaseType == ProjectileType::PROJECTILE_KERNEL)
 	{
@@ -622,6 +641,21 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 	}
 }
 
+// After its hit a coconut stays on the board, unseen, and shoves the zombie: fast at first, then slower.
+void Projectile::UpdateKnockBack()
+{
+	Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
+	if (aZombie == nullptr || !aZombie->CanBeKnockedBack() || mCobTargetX <= 0.0f)
+	{
+		Die();
+		return;
+	}
+
+	float aStep = min(max(mCobTargetX * 0.12f, 0.5f), mCobTargetX);
+	mCobTargetX -= aStep;
+	aZombie->KnockBack(aStep);
+}
+
 void Projectile::UpdateLobMotion()
 {
 	if (GetBaseType() == ProjectileType::PROJECTILE_COBBIG && mPosZ < -700.0f)
@@ -665,7 +699,8 @@ void Projectile::UpdateLobMotion()
 		{
 			aMinCollisionZ = 60.0f;
 		}
-		else if (GetBaseType() == ProjectileType::PROJECTILE_MELON || GetBaseType() == ProjectileType::PROJECTILE_WINTERMELON)
+		else if (GetBaseType() == ProjectileType::PROJECTILE_MELON || GetBaseType() == ProjectileType::PROJECTILE_WINTERMELON ||
+			GetBaseType() == ProjectileType::PROJECTILE_COCONUT)
 		{
 			aMinCollisionZ = -35.0f;
 		}
@@ -673,6 +708,11 @@ void Projectile::UpdateLobMotion()
 			IsPuffType(GetBaseType()))
 		{
 			aMinCollisionZ = -30.0f;
+		}
+		else if (IsGarlicType(GetBaseType()))
+		{
+			// Counted from where it was thrown, which is high up. This puts the cloud in the zombie's face.
+			aMinCollisionZ = 4.0f;
 		}
 		else if (GetBaseType() == ProjectileType::PROJECTILE_COBBIG)
 		{
@@ -917,6 +957,11 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 		mApp->PlayFoley(FoleyType::FOLEY_MELONIMPACT);
 		aPlaySplatSound = false;
 	}
+	else if (GetBaseType() == ProjectileType::PROJECTILE_COCONUT)
+	{
+		mApp->PlayFoley(FoleyType::FOLEY_BOWLINGIMPACT);
+		aPlaySplatSound = false;
+	}
 
 	if (aPlayHelmSound && theZombie)
 	{
@@ -941,6 +986,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 {
 	PlayImpactSound(theZombie);
 	ProjectileType aBaseType = GetBaseType();
+	// Measured before the hit, which may break the zombie's helmet.
+	float aKnockBack = aBaseType == ProjectileType::PROJECTILE_COCONUT && theZombie ? theZombie->GetKnockBackDistance() : 0.0f;
 
 	if (IsSplashDamage(theZombie))
 	{
@@ -1044,6 +1091,19 @@ void Projectile::DoImpact(Zombie* theZombie)
 			theZombie->ApplyButter();
 		}
 	}
+	else if (aBaseType == ProjectileType::PROJECTILE_COCONUT)
+	{
+		AddImpactReanim(ReanimationType::REANIM_COCONUT_BURST, IMAGE_REANIM_COCONUTPULT_COCONUT, 1.0f);
+	}
+	else if (IsGarlicType(aBaseType))
+	{
+		bool aIsBulb = aBaseType == ProjectileType::PROJECTILE_GARLIC_BULB;
+		AddImpactReanim(ReanimationType::REANIM_GARLIC_BURST, IMAGE_REANIM_GARLIC_PROJECTILE, aIsBulb ? 1.0f : 0.5f);
+		if (aIsBulb && theZombie)
+		{
+			theZombie->ApplyGarlic();
+		}
+	}
 
 	if (aEffect != ParticleEffect::PARTICLE_NONE)
 	{
@@ -1077,7 +1137,26 @@ void Projectile::DoImpact(Zombie* theZombie)
 		}
 	}
 
+	if (aKnockBack > 0.0f && theZombie->CanBeKnockedBack())
+	{
+		mMotionType = ProjectileMotion::MOTION_KNOCKBACK;
+		mTargetZombieID = mBoard->ZombieGetID(theZombie);
+		mCobTargetX = aKnockBack;
+		return;
+	}
+
 	Die();
+}
+
+// Plays a one-shot animation in the middle of the projectile, which is drawn with theImage.
+void Projectile::AddImpactReanim(ReanimationType theReanimType, Image* theImage, float theScale)
+{
+	float aPosX = mPosX + theImage->GetWidth() * 0.5f;
+	float aPosY = mPosY + mPosZ + theImage->GetHeight() * 0.5f;
+	Reanimation* aReanim = mApp->AddReanimation(aPosX, aPosY, mRenderOrder + 1, theReanimType);
+	aReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+	aReanim->mAnimRate = 24.0f;
+	aReanim->OverrideScale(theScale, theScale);
 }
 
 void Projectile::Update()
@@ -1085,6 +1164,12 @@ void Projectile::Update()
 	mProjectileAge++;
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
 		return;
+
+	if (mMotionType == ProjectileMotion::MOTION_KNOCKBACK)
+	{
+		UpdateKnockBack();
+		return;
+	}
 
 	int aTime = 20;
 	if (GetBaseType() == ProjectileType::PROJECTILE_PEA ||
@@ -1097,7 +1182,8 @@ void Projectile::Update()
 		GetBaseType() == ProjectileType::PROJECTILE_COBBIG ||
 		GetBaseType() == ProjectileType::PROJECTILE_ZOMBIE_PEA ||
 		GetBaseType() == ProjectileType::PROJECTILE_SPIKE ||
-		GetBaseType() == ProjectileType::PROJECTILE_FIRESPIKE)
+		GetBaseType() == ProjectileType::PROJECTILE_FIRESPIKE ||
+		GetBaseType() == ProjectileType::PROJECTILE_COCONUT || IsGarlicType(GetBaseType()))
 	{
 		aTime = 0;
 	}
@@ -1118,6 +1204,9 @@ void Projectile::Update()
 
 void Projectile::Draw(Graphics* g)
 {
+	if (mMotionType == ProjectileMotion::MOTION_KNOCKBACK)
+		return;
+
 	const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 
 	Image* aImage;
@@ -1191,6 +1280,20 @@ void Projectile::Draw(Graphics* g)
 		aImage = IMAGE_REANIM_WINTERMELON_PROJECTILE;
 		aScale = 1.0f;
 	}
+	else if (GetBaseType() == ProjectileType::PROJECTILE_COCONUT)
+	{
+		aImage = IMAGE_REANIM_COCONUTPULT_COCONUT;
+	}
+	else if (GetBaseType() == ProjectileType::PROJECTILE_GARLIC_CLOVE)
+	{
+		aImage = IMAGE_REANIM_GARLIC_PROJECTILE;
+		aScale = GARLIC_CLOVE_SCALE;
+	}
+	else if (GetBaseType() == ProjectileType::PROJECTILE_GARLIC_BULB)
+	{
+		aImage = IMAGE_REANIM_GARLIC_PROJECTILE;
+		aScale = GARLIC_BULB_SCALE;
+	}
 	else
 	{
 		TOD_ASSERT();
@@ -1246,6 +1349,9 @@ void Projectile::Draw(Graphics* g)
 
 void Projectile::DrawShadow(Graphics* g)
 {
+	if (mMotionType == ProjectileMotion::MOTION_KNOCKBACK)
+		return;
+
 	int aCelCol = 0;
 	float aScale = 1.0f;
 	float aStretch = 1.0f;
@@ -1293,6 +1399,9 @@ void Projectile::DrawShadow(Graphics* g)
 	case ProjectileType::PROJECTILE_KERNEL:
 	case ProjectileType::PROJECTILE_BUTTER:
 	case ProjectileType::PROJECTILE_MELON:
+	case ProjectileType::PROJECTILE_COCONUT:
+	case ProjectileType::PROJECTILE_GARLIC_CLOVE:
+	case ProjectileType::PROJECTILE_GARLIC_BULB:
 	case ProjectileType::PROJECTILE_WINTERMELON:
 		aOffsetX += 3.0f;
 		aOffsetY += 10.0f;
