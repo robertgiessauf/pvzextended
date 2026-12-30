@@ -373,7 +373,7 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType)
 {
 	return !IsSeedInChooser(theSeedType) ||
 		(mApp->mGameMode == GAMEMODE_CHALLENGE_LAST_STAND && (theSeedType == SEED_SUNFLOWER || theSeedType == SEED_SUNSHROOM ||
-		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM));
+		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_COMPOSTSHROOM || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM));
 }
 
 bool SeedChooserScreen::SeedNotAllowedDuringTrial(SeedType theSeedType)
@@ -917,7 +917,9 @@ Zombie* SeedChooserScreen::ZombieHitTest(int x, int y)
 					aZombie->mZombieType != ZombieType::ZOMBIE_EXPLOSIVE_NEWSPAPER &&
 					aZombie->mZombieType != ZombieType::ZOMBIE_GHOST &&
 					aZombie->mZombieType != ZombieType::ZOMBIE_EXPLODONUT_HEAD &&
-					aZombie->mZombieType != ZombieType::ZOMBIE_FIREPEA_HEAD))
+					aZombie->mZombieType != ZombieType::ZOMBIE_FIREPEA_HEAD &&
+					aZombie->mZombieType != ZombieType::ZOMBIE_TORCHWOOD_HEAD &&
+					aZombie->mZombieType != ZombieType::ZOMBIE_GHOST_WIZARD))
 				continue;
 
 			if (aZombie->GetZombieRect().Contains(x - mBoard->mX, y - mBoard->mY))
@@ -999,7 +1001,7 @@ void SeedChooserScreen::ClickedSeedInChooser(ChosenSeed& theChosenSeed)
 		mPrevPlant = FindSeedInBank(mSeedsInBank - 1);
 
 
-	if ((mSeedsInBank == 0 || Plant::IsUpgrade(mPrevPlant)) && theChosenSeed.mSeedType == SEED_IMITATER)
+	if ((mSeedsInBank == 0 || Plant::IsUpgrade(mPrevPlant) || LawnApp::IsSpecialSeed(mPrevPlant)) && theChosenSeed.mSeedType == SEED_IMITATER)
 		return;
 
 	if (theChosenSeed.mSeedType == SEED_IMITATER)
@@ -1172,7 +1174,8 @@ void SeedChooserScreen::MouseUp(int x, int y, int theClickCount)
 
 bool SeedChooserScreen::IsImitaterUnselectable(SeedType seedType)
 {
-	return seedType == SEED_IMITATER && (mSeedsInBank == 0 || mSeedsInBank == mBoard->mSeedBank->mNumPackets || Plant::IsUpgrade(mPreviousType) || SeedNotAllowedToPick(mPreviousType));
+	return seedType == SEED_IMITATER && (mSeedsInBank == 0 || mSeedsInBank == mBoard->mSeedBank->mNumPackets || Plant::IsUpgrade(mPreviousType) ||
+		LawnApp::IsSpecialSeed(mPreviousType) || SeedNotAllowedToPick(mPreviousType));
 }
 
 bool SeedChooserScreen::IsOverImitater(int x, int y)

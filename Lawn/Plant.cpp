@@ -68,6 +68,9 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_UMBRELLA,          nullptr, ReanimationType::REANIM_UMBRELLALEAF,  23, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("UMBRELLA_LEAF") },
     { SeedType::SEED_MARIGOLD,          nullptr, ReanimationType::REANIM_MARIGOLD,      24, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("MARIGOLD") },
     { SeedType::SEED_MELONPULT,         nullptr, ReanimationType::REANIM_MELONPULT,     14, 300,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("MELON_PULT") },
+    { SeedType::SEED_COMPOSTSHROOM,     nullptr, ReanimationType::REANIM_COMPOSTSHROOM, 7,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COMPOST_SHROOM") },
+    { SeedType::SEED_BELLADONNA,        nullptr, ReanimationType::REANIM_BELLADONNA,    13, 175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("BELLADONNA") },
+    { SeedType::SEED_LUCKYCLOVER,       nullptr, ReanimationType::REANIM_LUCKYCLOVER,   18, 100,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUCKY_CLOVER") },
     { SeedType::SEED_GATLINGPEA,        nullptr, ReanimationType::REANIM_GATLINGPEA,    5,  250,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("GATLING_PEA") },
     { SeedType::SEED_TWINSUNFLOWER,     nullptr, ReanimationType::REANIM_TWIN_SUNFLOWER,1,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("TWIN_SUNFLOWER") },
     { SeedType::SEED_GLOOMSHROOM,       nullptr, ReanimationType::REANIM_GLOOMSHROOM,   27, 150,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    200,    _S("GLOOM_SHROOM") },
@@ -103,7 +106,8 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") },
     { SeedType::SEED_COCONUTPULT,       nullptr, ReanimationType::REANIM_COCONUTPULT,   14, 250,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    600,    _S("COCONUT_PULT") },
     { SeedType::SEED_GARLICPULT,        nullptr, ReanimationType::REANIM_GARLICPULT,    13, 125,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("GARLIC_PULT") },
-    { SeedType::SEED_ESPRESSOBUSH,      nullptr, ReanimationType::REANIM_ESPRESSOBUSH,  35, 225,    3000,   PlantSubClass::SUBCLASS_NORMAL,     800,    _S("ESPRESSO_BUSH") }
+    { SeedType::SEED_ESPRESSOBUSH,      nullptr, ReanimationType::REANIM_ESPRESSOBUSH,  35, 225,    3000,   PlantSubClass::SUBCLASS_NORMAL,     800,    _S("ESPRESSO_BUSH") },
+    { SeedType::SEED_GUSTGOURD,         nullptr, ReanimationType::REANIM_GUSTGOURD,     18, 175,    3000,   PlantSubClass::SUBCLASS_NORMAL,     GUST_INTERVAL, _S("GUST_GOURD") }
 };
 
 // Keep the shared image alive for the lifetime of the app; use the normal
@@ -440,7 +444,18 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     case SeedType::SEED_GARLICPULT:
         SetGarlicPultState(PlantState::STATE_NOTREADY);
         break;
+    case SeedType::SEED_LUCKYCLOVER:
+        if (IsInPlay())
+        {
+            // It winds up and spins until its luck is used up, see DoSpecial().
+            mDoSpecialCountdown = 100;
+            aBodyReanim->SetFramesForLayer("anim_lucky");
+            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+            aBodyReanim->mAnimRate = 24.0f;
+        }
+        break;
     case SeedType::SEED_ESPRESSOBUSH:
+    case SeedType::SEED_GUSTGOURD:
         mLaunchCounter = 100;
         break;
     case SeedType::SEED_BUTTERMINE:
@@ -664,7 +679,7 @@ void Plant::SetSleeping(bool theIsAsleep)
             aPosY -= 20.0f;
         else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
             aPosY -= 12.0f;
-        else if (mSeedType == SeedType::SEED_VOLTSHROOM)
+        else if (mSeedType == SeedType::SEED_VOLTSHROOM || mSeedType == SeedType::SEED_COMPOSTSHROOM)
         {
             aPosX += 8.0f;
             aPosY -= 12.0f;
@@ -744,6 +759,7 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
     case SeedType::SEED_WINTERMELON:
     case SeedType::SEED_COCONUTPULT:
     case SeedType::SEED_GARLICPULT:
+    case SeedType::SEED_BELLADONNA:
         return 13;
     case SeedType::SEED_POTATOMINE:
         return 77;
@@ -765,6 +781,8 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
         return 5;
     case SeedType::SEED_GIANT_WALLNUT:
         return 17;
+    case SeedType::SEED_GUSTGOURD:
+        return 15;
     default:
         return 1;
     }
@@ -945,6 +963,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
         case SeedType::SEED_PUFFPULT:       mShootingCounter = 32;  break;
         case SeedType::SEED_GARLICPULT:
+        case SeedType::SEED_BELLADONNA:
         case SeedType::SEED_MELONPULT:
         case SeedType::SEED_WINTERMELON:    mShootingCounter = 36;  break;
         case SeedType::SEED_KERNELPULT:
@@ -1579,7 +1598,99 @@ void Plant::SpreadEspressoAroma()
     }
 }
 
+// How long a Gust Gourd breathes in before it blows; matches the release frame of anim_shooting (24 at 24 fps).
+static const int GUST_WINDUP_TIME = 103;
+
+// Whether a gust in theTicksAhead ticks could push the zombie, as far as can be told now.
+bool Plant::IsGustTarget(Zombie* theZombie, int theTicksAhead)
+{
+    return
+        theZombie->mRow == mRow &&
+        theZombie->mGustCounter <= theTicksAhead &&
+        theZombie->EffectedByDamage(GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY)) &&
+        theZombie->CanBeBlownBack() &&
+        GetRectOverlap(GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY), theZombie->GetZombieRect()) > 0;
+}
+
+void Plant::UpdateGustGourd()
+{
+    if (mLaunchCounter > 0)
+        mLaunchCounter--;
+
+    if (mLaunchCounter > 0 || mShootingCounter > 0)
+        return;
+
+    // The gust leaves when mShootingCounter drops to 1, see BlowGust().
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        if (IsGustTarget(aZombie, GUST_WINDUP_TIME - 1))
+        {
+            EndBlink();
+            PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+            mShootingCounter = GUST_WINDUP_TIME;
+            mLaunchCounter = mLaunchRate;
+            return;
+        }
+    }
+}
+
+void Plant::BlowGust()
+{
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        if (IsGustTarget(aZombie, 0))
+            aZombie->BlowBack();
+    }
+
+    // The wind starts at the mouth and follows the slope of the roof.
+    float aStartY = mY + 59.0f + PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
+    float aLength = GUST_RANGE_SQUARES * 80.0f;
+    float aSlope = (mBoard->GetPosYBasedOnRow(mX + 40.0f + aLength, mRow) - mBoard->GetPosYBasedOnRow(mX + 40.0f, mRow)) / aLength;
+    Reanimation* aWindReanim = mApp->AddReanimation(mX + 68.0f, aStartY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0), ReanimationType::REANIM_GUST_WIND);
+    aWindReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+    aWindReanim->mAnimRate = 24.0f;
+    aWindReanim->mOverlayMatrix.m10 = aSlope;
+
+    mApp->PlayFoley(FoleyType::FOLEY_GUST);
+}
+
 // Puts a clove or a whole bulb into the basket; every third throw is a bulb.
+void Plant::UpdateCompostShroom()
+{
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim && aBodyReanim->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD && aBodyReanim->mLoopCount > 0)
+    {
+        PlayIdleAnim(12.0f);
+    }
+}
+
+bool Plant::CanCompost(Zombie* theZombie)
+{
+    if (mSeedType != SeedType::SEED_COMPOSTSHROOM || mIsAsleep || !IsInPlay() || NotOnGround() || mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
+        return false;
+
+    Rect aZombieRect = theZombie->GetZombieRect();
+    int aDistanceX = abs(aZombieRect.mX + aZombieRect.mWidth / 2 - (mX + mWidth / 2));
+    return abs(theZombie->mRow - mRow) <= COMPOST_RANGE_SQUARES && aDistanceX <= COMPOST_RANGE_SQUARES * 80 + 40;
+}
+
+// Turns a zombie that just died into sun.
+void Plant::Compost(Zombie* theZombie)
+{
+    Rect aZombieRect = theZombie->GetZombieRect();
+    Reanimation* aSporesReanim = mApp->AddReanimation(aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight,
+        Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0), ReanimationType::REANIM_COMPOST_SPORES);
+    aSporesReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+    aSporesReanim->mAnimRate = 24.0f;
+
+    EndBlink();
+    PlayBodyReanim("anim_compost", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+    mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
+    mBoard->AddCoin(mX, mY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);
+}
+
 void Plant::SetGarlicPultState(PlantState theState)
 {
     mState = theState;
@@ -2728,7 +2839,8 @@ void Plant::Squish()
     if (!mIsAsleep)
     {
         if (mSeedType == SeedType::SEED_CHERRYBOMB || mSeedType == SeedType::SEED_JALAPENO ||
-            mSeedType == SeedType::SEED_DOOMSHROOM || mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM)
+            mSeedType == SeedType::SEED_DOOMSHROOM || mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM ||
+            mSeedType == SeedType::SEED_LUCKYCLOVER)
         {
             DoSpecial();
             return;
@@ -2976,6 +3088,8 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_BUTTERMINE)  UpdatePotato();
     else if (mSeedType == SeedType::SEED_HEALINGALOE)                                           UpdateHealingAloe();
     else if (mSeedType == SeedType::SEED_ESPRESSOBUSH)                                          UpdateEspressoBush();
+    else if (mSeedType == SeedType::SEED_GUSTGOURD)                                             UpdateGustGourd();
+    else if (mSeedType == SeedType::SEED_COMPOSTSHROOM)                                         UpdateCompostShroom();
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM) UpdateScaredyShroom();
@@ -3867,7 +3981,7 @@ void Plant::UpdateShooting()
             Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
         }
         else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON ||
-            mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
+            mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT || mSeedType == SeedType::SEED_BELLADONNA)
         {
             PlantWeapon aPlantWeapon = PlantWeapon::WEAPON_PRIMARY;
             if (mState == PlantState::STATE_KERNELPULT_BUTTER)
@@ -4468,7 +4582,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
     {
         aShadowOffsetY = 47.0f;
     }
-    else if (mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
+    else if (mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT || mSeedType == SeedType::SEED_BELLADONNA)
     {
         aShadowOffsetX = 0.0f;
         aShadowOffsetY = 47.0f;
@@ -5058,6 +5172,19 @@ void Plant::DoSpecial()
         Die();
         break;
     }
+    case SeedType::SEED_LUCKYCLOVER:
+    {
+        mApp->PlayFoley(FoleyType::FOLEY_CHIME);
+        // If it recharged its own kind too, a Lucky Clover and an Imitater copy could take turns forever.
+        mBoard->mSeedBank->RefreshAllPackets(SeedType::SEED_LUCKYCLOVER);
+
+        Reanimation* aBurstReanim = mApp->AddReanimation(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0), ReanimationType::REANIM_CLOVER_BURST);
+        aBurstReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aBurstReanim->mAnimRate = 24.0f;
+
+        Die();
+        break;
+    }
     case SeedType::SEED_POTATOMINE:
     {
         aPosX = mX + mWidth / 2 - 20;
@@ -5318,6 +5445,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         SpreadEspressoAroma();
         return;
     }
+    if (mSeedType == SeedType::SEED_GUSTGOURD)
+    {
+        BlowGust();
+        return;
+    }
     if (mSeedType == SeedType::SEED_VOLTSHROOM)
     {
         VoltShroomFire();
@@ -5383,6 +5515,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     case SeedType::SEED_GARLICPULT:
         aProjectileType = thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? ProjectileType::PROJECTILE_GARLIC_BULB : ProjectileType::PROJECTILE_GARLIC_CLOVE;
         break;
+    case SeedType::SEED_BELLADONNA:
+        aProjectileType = ProjectileType::PROJECTILE_BELLADONNA_BERRY;
+        break;
     case SeedType::SEED_COBCANNON:
         aProjectileType = ProjectileType::PROJECTILE_COBBIG;
         break;
@@ -5441,6 +5576,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     {
         aOriginX = mX + 13;
         aOriginY = mY - (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 60 : 54);
+    }
+    else if (mSeedType == SeedType::SEED_BELLADONNA)
+    {
+        // Where the berry is at the moment it leaves the cup.
+        aOriginX = mX + 25;
+        aOriginY = mY - 39;
     }
     else if (mSeedType == SeedType::SEED_CATTAIL)
     {
@@ -5576,7 +5717,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
     if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT ||
-        mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT)
+        mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT ||
+        mSeedType == SeedType::SEED_BELLADONNA)
     {
         float aRangeX, aRangeY;
         if (theTargetZombie)
@@ -5797,6 +5939,11 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 {
                     aWeight += 10000;  
                 }
+            }
+            else if (mSeedType == SeedType::SEED_BELLADONNA && aZombie->CanBePoisoned() && aZombie->mPoisonCounter == 0)
+            {
+                // More poison on the same zombie would be wasted, so the others come first.
+                aWeight += 10000;
             }
 
             if (aBestZombie == nullptr || aWeight > aHighestWeight)
@@ -6024,6 +6171,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_PUFFPULT ||
         theSeedtype == SeedType::SEED_SEASHROOM ||
         theSeedtype == SeedType::SEED_SUNSHROOM ||
+        theSeedtype == SeedType::SEED_COMPOSTSHROOM ||
         theSeedtype == SeedType::SEED_FUMESHROOM ||
         theSeedtype == SeedType::SEED_ICEFUMESHROOM ||
         theSeedtype == SeedType::SEED_HYPNOSHROOM ||
@@ -6121,6 +6269,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_ICEFUMESHROOM:  aRect = Rect(mX + 60,       mY,             340,                mHeight);               break;
     case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
+    case SeedType::SEED_GUSTGOURD:      aRect = Rect(mX + 60,       mY,             20 + GUST_RANGE_SQUARES * 80, mHeight);     break;
     case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
     case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
     case SeedType::SEED_ROCK:           aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
@@ -6182,6 +6331,24 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     else if (theSeedType == SeedType::SEED_ESPRESSOBUSH)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ESPRESSO_AROMA, true);
+    }
+    else if (theSeedType == SeedType::SEED_GUSTGOURD)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GUST_WIND, true);
+    }
+    else if (theSeedType == SeedType::SEED_COMPOSTSHROOM)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_COMPOST_SPORES, true);
+    }
+    else if (theSeedType == SeedType::SEED_BELLADONNA)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_BELLADONNA_BURST, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_POISON_BUBBLES, true);
+    }
+    else if (theSeedType == SeedType::SEED_LUCKYCLOVER)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CLOVER_BURST, true);
     }
     else if (Plant::IsNocturnal(theSeedType))
     {

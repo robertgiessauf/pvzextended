@@ -352,7 +352,7 @@ void CutScene::PreloadResources()
 	}
 	else if (mApp->IsFirstTimeAdventureMode())
 	{
-		if (mBoard->mLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL)
+		if (LawnApp::HasNormalAward(mBoard->mLevel))
 			Plant::PreloadPlantResources(mApp->GetAwardSeedForLevel(mBoard->mLevel));
 		SeedType aSpecialSeed = LawnApp::GetSpecialSeedForLevel(mBoard->mLevel);
 		if (aSpecialSeed != SeedType::SEED_NONE)

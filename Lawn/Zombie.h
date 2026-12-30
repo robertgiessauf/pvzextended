@@ -121,6 +121,9 @@ public:
     int                             mButteredCounter;                           
     int                             mIceTrapCounter;                            
     int                             mGhostExposedCounter;                       // ticks left of a Luminous-shroom flash
+    int                             mGustCounter;                               // ticks until a Gust Gourd can push it again
+    int                             mPoisonCounter;                             // ticks of Belladonna poison left
+    bool                            mTriedCompost;                              // has died, so no Compost-shroom can use it anymore
     bool                            mMindControlled;                            
     bool                            mBlowingAway;                               
     bool                            mHasHead;                                   
@@ -191,6 +194,14 @@ public:
     void                            BungeeLanding();
     bool                            EffectedByDamage(unsigned int theDamageRangeFlags);
     bool                            IsGhostExposed();
+    void                            TryRaiseGhost();
+    bool                            TryCompost();
+    bool                            CanBePoisoned();
+    void                            ApplyPoison();
+    void                            UpdatePoison();
+    bool                            IsColdResistant();
+    bool                            WarmsZombie(Zombie* theZombie);
+    bool                            IsProtectedFromCold();
     void                            PickRandomSpeed();
     void                            UpdateZombiePolevaulter();
     void                            UpdateZombieDolphinRider();
@@ -316,6 +327,10 @@ public:
     bool                            CanBeKnockedBack();
     float                           GetKnockBackDistance();
     void                            KnockBack(float theDistance);
+    void                            PushSideways(float theDistance);
+    bool                            CanBeBlownBack();
+    void                            BlowBack();
+    void                            UpdateGust();
     bool                            CanBeChilled();
     void                            UpdateZombieSnorkel();
     void                            ReanimIgnoreClipRect(const char* theTrackName, bool theIgnoreClipRect);
@@ -379,6 +394,7 @@ public:
     void                            BossHeadSpitEffect();
     void                            DrawBossFireBall(Graphics* g, const ZombieDrawPosition& theDrawPos);
     void                            UpdateZombiePeaHead();
+    void                            UpdateZombieTorchwoodHead();
     void                            UpdateZombieRepeater();
     void                            UpdateZombieJalapenoHead();
     void                            ApplyBossSmokeParticles(bool theEnable);

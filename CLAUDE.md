@@ -59,7 +59,8 @@ Many original plants and zombies have been changed as well. Do not assume the va
 
 - **Tables indexed by an enum must have the same order as the enum**: `gPlantDefs`, `gZombieDefs`, `gProjectileDefinition`,
   `gLawnReanimationArray`, `gLawnFoleyParamArray`, and `gResources[]` with the `_ID` enum in `Resources.h`.
-- **Add new enum values at the end, just before `NUM_...`.** Profiles and save games store the raw numbers.
+- **Add new enum values at the end, just before `NUM_...`.** Profiles and save games store the raw numbers. Exception: normal plants go right
+  after `LAST_ADVENTURE_SEED`, see the `add-plant` skill.
 - **Save games are raw memory dumps.** After adding, removing or reordering member variables in `Board`, `Plant`, `Zombie`, `Projectile`, `Coin`,
   `GridItem`, `LawnMower`, `SeedBank`, `CursorObject`, `Challenge` or `Music`, raise `SAVE_FILE_VERSION` in `Lawn/System/SaveGame.cpp`. Otherwise a level saved
   by an older build loads as garbage. Raising it discards saved levels in progress, not profiles, so tell the user.

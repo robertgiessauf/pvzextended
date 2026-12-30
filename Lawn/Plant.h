@@ -262,7 +262,13 @@ public:
     bool                    CanBeSpedUp();
     bool                    HasEspressoBushNearby();
     void                    UpdateAttackAgain();
+    bool                    IsGustTarget(Zombie* theZombie, int theTicksAhead);
+    void                    UpdateGustGourd();
+    void                    BlowGust();
     void                    SetGarlicPultState(PlantState theState);
+    void                    UpdateCompostShroom();
+    bool                    CanCompost(Zombie* theZombie);
+    void                    Compost(Zombie* theZombie);
     int                     CalcRenderOrder();
     void                    AnimateNuts();
     void                    FlashDeflectorShield();

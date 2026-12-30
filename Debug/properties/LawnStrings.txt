@@ -241,6 +241,25 @@ Espresso Bushes make the plants around them attack faster. In daylight they also
 {SHORTLINE}
 {FLAVOR}Espresso Bush hasn't slept since spring. Or was it the spring before? He's fine. He's FINE. He has reorganized the lawn by blade length and has some ideas about your roof.
 
+[GUST_GOURD]
+Gust Gourd
+
+[GUST_GOURD_TOOLTIP]
+Blows nearby zombies back down the lane
+
+[GUST_GOURD_DESCRIPTION_HEADER]
+Gust Gourds take a deep breath and blow every zombie in front of them back.
+
+[GUST_GOURD_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Range:{STAT} up to 3 squares ahead
+{KEYWORD}Firing Speed:{STAT} once every 10 seconds
+{KEYWORD}Special:{STAT} pushes zombies back 1 square, Gargantuars half a square
+{KEYWORD}Special:{STAT} a zombie ignores other gusts for 10 seconds
+{KEYWORD}Weakness:{STAT} no damage, no effect on ghosts and Zombonis
+{SHORTLINE}
+{FLAVOR}Gust Gourd used to blow out the candles at birthday parties. All of the candles. Also the cake, two chairs and an uncle. "I've learned to aim," he says, and holds his breath until you believe him.
+
 [POTATO_MINE]
 Potato Mine
 
@@ -487,6 +506,24 @@ Melon-pult
 [MELON_PULT_TOOLTIP]
 Does heavy damage to groups of zombies
 
+[COMPOST_SHROOM]
+Compost-shroom
+
+[COMPOST_SHROOM_TOOLTIP]
+Turns zombies that die nearby into sun
+
+[BELLADONNA]
+Belladonna
+
+[BELLADONNA_TOOLTIP]
+Lobs berries that poison zombies right through their armor
+
+[LUCKY_CLOVER]
+Lucky Clover
+
+[LUCKY_CLOVER_TOOLTIP]
+Recharges all your other seed packets at once
+
 [GATLING_PEA]
 Gatling Pea
 
@@ -548,6 +585,7 @@ Imitater
 
 [IMITATER_TOOLTIP]
 Lets you have two of the same plant
+(can't copy special plants)
 
 [COFFEE_BEAN]
 Coffee Bean
@@ -602,6 +640,12 @@ Explodo-Nut-Head Zombie
 
 [FIREPEA_HEAD_ZOMBIE]
 Fire Peashooter Zombie
+
+[TORCHWOOD_HEAD_ZOMBIE]
+Torchwood-Head Zombie
+
+[GHOST_WIZARD]
+Ghost Wizard
 
 [SCREEN_DOOR_ZOMBIE]
 Screen Door Zombie
@@ -1226,6 +1270,42 @@ Melon-pults do heavy damage to groups of zombies.
 {FLAVOR}There's no false modesty with Melon-pult. "Sun-for-damage, I deliver the biggest punch on 
 the lawn," he says. "I'm not bragging. Run the numbers. You'll see."
 
+[COMPOST_SHROOM_DESCRIPTION_HEADER]
+Compost-shrooms turn every zombie that dies nearby into a little sun.
+
+[COMPOST_SHROOM_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Sun production:{STAT} 15 for each zombie
+{KEYWORD}Range:{STAT} 2 squares in every direction
+{KEYWORD}Special:{STAT} Ghost Wizards can't raise these zombies
+{NOCTURNAL}Sleeps during the day
+{SHORTLINE}
+{FLAVOR}Compost-shroom sees the good in every zombie. "Some of them just need a few minutes and a bit of turning over," he says. He has a lot of love to give. People ask him to give it from over there.
+
+[BELLADONNA_DESCRIPTION_HEADER]
+Belladonnas lob berries that poison zombies right through their armor.
+
+[BELLADONNA_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal, then poison for 6 seconds
+{KEYWORD}Range:{STAT} lobbed
+{KEYWORD}Special:{STAT} poison ignores cones, buckets and doors
+{KEYWORD}Special:{STAT} aims at zombies that aren't poisoned yet
+{KEYWORD}Weakness:{STAT} can't poison machines
+{SHORTLINE}
+{FLAVOR}Belladonna never raises her voice and never forgets a birthday. "Do try the berries," she says, and her eyes get even bigger. So far nobody has asked for the recipe.
+
+[LUCKY_CLOVER_DESCRIPTION_HEADER]
+Lucky Clovers recharge all your other seed packets at once.
+
+[LUCKY_CLOVER_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Usage:{STAT} single use, instant
+{KEYWORD}Special:{STAT} every other seed packet is ready again
+{KEYWORD}Weakness:{STAT} doesn't work on Lucky Clover packets
+{SHORTLINE}
+{FLAVOR}Lucky Clover has won every raffle he ever entered. He owns nine toasters and not one slice of bread. "Three leaves is a plant," he says. "Four leaves is a career."
+
 [GATLING_PEA_DESCRIPTION_HEADER]
 Gatling Peas shoot four peas at a time.
 
@@ -1313,6 +1393,9 @@ But deep inside, what really makes him tick?
 Imitaters let you use two of the same plant during a level!
 
 [IMITATER_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Special:{STAT} copies the plant you pick just before it
+{KEYWORD}Weakness:{STAT} can't copy special plants or upgrades
 {SHORTLINE}
 {FLAVOR}"I remember the Zombie Wars back in '76," says Imitater in a raspy, old-man's voice. "Back then, 
 we didn't have all these fancy peashooters and jalapenos. All we had was guts. Guts and a spoon."
@@ -1428,6 +1511,28 @@ It spits fireballs at plants from across the lane.
 {KEYWORD}Special:{STAT} fires damaging fireballs at plants.
 {SHORTLINE}
 {FLAVOR}The zombie thought it would be fun to play with fire. It was.
+
+[TORCHWOOD_HEAD_ZOMBIE_DESCRIPTION_HEADER]
+His burning head keeps him and the zombies around him warm.
+
+[TORCHWOOD_HEAD_ZOMBIE_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Toughness:{STAT} medium {500}
+{KEYWORD}Special:{STAT} immune to ice attacks, takes half damage from fire and a quarter from plasma peas, and zombies near him cannot be slowed or frozen
+{KEYWORD}Weakness:{STAT} butter still stops him, and explosions still burn him
+{SHORTLINE}
+{FLAVOR}Torchwood-Head Zombie is very popular at winter parties. He is less popular at the library.
+
+[GHOST_WIZARD_DESCRIPTION_HEADER]
+He raises ghosts from the zombies that fall near him.
+
+[GHOST_WIZARD_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Toughness:{STAT} medium {500}
+{KEYWORD}Special:{STAT} turns zombies that die nearby into ghosts, up to 3 at a time. They stay when he dies.
+{KEYWORD}Weakness:{STAT} burned, exploded or eaten zombies leave nothing to raise
+{SHORTLINE}
+{FLAVOR}Ghost Wizard sees no conflict of interest in being dead himself. "It's called experience," he says.
 
 [SCREEN_DOOR_ZOMBIE_DESCRIPTION_HEADER]
 His screen door is an effective shield.

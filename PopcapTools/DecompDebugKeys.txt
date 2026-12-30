@@ -44,6 +44,8 @@ Other
 	n = Cone summon
 	m = Dancer summon
 	h = Bucket summon
+	W = Ghost Wizard summon
+	T = Torchwood-head summon
 	D = Digger summon
 	p = Pole summon
 	P = Pogo summon

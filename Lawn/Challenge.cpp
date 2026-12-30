@@ -370,7 +370,25 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
             0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 1, 0, 1, 0, 0,
 		}
-    }
+    },
+	{ ZOMBIE_TORCHWOOD_HEAD, {
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 1, 0, 0, 0, 0, 1, 0, 0, 0,
+			0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+			0, 1, 0, 0, 0, 0, 1, 0, 0, 0,
+			1, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+		}
+	},
+	{ ZOMBIE_GHOST_WIZARD, {
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
+			0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+			0, 1, 0, 0, 0, 1, 0, 0, 1, 0,
+		}
+	}
 };
 
 SeedType gArtChallengeWallnut[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  
@@ -2008,6 +2026,8 @@ void Challenge::UpdateRainingSeeds()
 		aSeedType == SEED_INSTANT_COFFEE || 
 		aSeedType == SEED_UMBRELLA || 
 		aSeedType == SEED_SUNSHROOM || 
+		aSeedType == SEED_COMPOSTSHROOM || 
+		aSeedType == SEED_LUCKYCLOVER || 
 		aSeedType == SEED_IMITATER
 		);
 	if (Rand(100) < TodAnimateCurve(0, 18, mBoard->CountPlantByType(SEED_LILYPAD), 30, 1, CURVE_LINEAR))

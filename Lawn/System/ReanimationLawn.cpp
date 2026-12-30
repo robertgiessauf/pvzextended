@@ -137,7 +137,7 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
 		theOffsetY = -40;
 		theHeight += 20;
 	}
-	else if (theSeedType == SeedType::SEED_COCONUTPULT || theSeedType == SeedType::SEED_GARLICPULT)
+	else if (theSeedType == SeedType::SEED_COCONUTPULT || theSeedType == SeedType::SEED_GARLICPULT || theSeedType == SeedType::SEED_BELLADONNA)
 	{
 		theOffsetX = -50;
 		theOffsetY = -45;
@@ -382,6 +382,27 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 			aReanim.AssignRenderGroupToTrack("anim_head1", RENDER_GROUP_HIDDEN);
 			aReanim.AssignRenderGroupToTrack("anim_head2", RENDER_GROUP_HIDDEN);
 			aReanim.AssignRenderGroupToTrack("anim_hair", RENDER_GROUP_HIDDEN);
+		}
+		else if (theZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD)
+		{
+			Reanimation aReanimHead;
+			aReanimHead.ReanimationInitializeType(aPosX + 65, aPosY - 5, ReanimationType::REANIM_TORCHWOOD_HEAD);
+			aReanimHead.SetFramesForLayer("anim_idle");
+			aReanimHead.OverrideScale(-0.8f, 0.8f);
+			aReanimHead.Draw(&aMemoryGraphics);
+			aReanim.AssignRenderGroupToTrack("Zombie_neck", RENDER_GROUP_HIDDEN);
+			aReanim.AssignRenderGroupToTrack("anim_head1", RENDER_GROUP_HIDDEN);
+			aReanim.AssignRenderGroupToTrack("anim_head2", RENDER_GROUP_HIDDEN);
+			aReanim.AssignRenderGroupToTrack("anim_hair", RENDER_GROUP_HIDDEN);
+			aReanim.AssignRenderGroupToPrefix("Zombie_tie", RENDER_GROUP_HIDDEN);
+		}
+		else if (theZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
+		{
+			// SetupReanimLayers already dressed the body.
+			Reanimation aReanimStaff;
+			aReanimStaff.ReanimationInitializeType(aPosX, aPosY, ReanimationType::REANIM_GHOST_WIZARD);
+			aReanimStaff.SetFramesForLayer("anim_idle");
+			aReanimStaff.Draw(&aMemoryGraphics);
 		}
 		else if (theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD)
 		{

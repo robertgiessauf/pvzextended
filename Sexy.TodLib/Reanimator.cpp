@@ -188,7 +188,18 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_GARLICPULT,                           "reanim\\GarlicPult.reanim",                        0 },
 	{ ReanimationType::REANIM_GARLIC_BURST,                         "reanim\\GarlicBurst.reanim",                       0 },
 	{ ReanimationType::REANIM_ESPRESSOBUSH,                         "reanim\\EspressoBush.reanim",                      0 },
-	{ ReanimationType::REANIM_ESPRESSO_AROMA,                       "reanim\\EspressoAroma.reanim",                     0 }
+	{ ReanimationType::REANIM_ESPRESSO_AROMA,                       "reanim\\EspressoAroma.reanim",                     0 },
+	{ ReanimationType::REANIM_GHOST_WIZARD,                          "reanim\\GhostWizard.reanim",                       0 },
+	{ ReanimationType::REANIM_TORCHWOOD_HEAD,                        "reanim\\TorchwoodHead.reanim",                     0 },
+	{ ReanimationType::REANIM_GUSTGOURD,                            "reanim\\GustGourd.reanim",                         0 },
+	{ ReanimationType::REANIM_GUST_WIND,                            "reanim\\GustWind.reanim",                          0 },
+	{ ReanimationType::REANIM_COMPOSTSHROOM,                       "reanim\\CompostShroom.reanim",                     0 },
+	{ ReanimationType::REANIM_COMPOST_SPORES,                      "reanim\\CompostSpores.reanim",                     0 },
+	{ ReanimationType::REANIM_BELLADONNA,                          "reanim\\Belladonna.reanim",                        0 },
+	{ ReanimationType::REANIM_BELLADONNA_BURST,                    "reanim\\BelladonnaBurst.reanim",                   0 },
+	{ ReanimationType::REANIM_POISON_BUBBLES,                      "reanim\\PoisonBubbles.reanim",                     0 },
+	{ ReanimationType::REANIM_LUCKYCLOVER,                         "reanim\\LuckyClover.reanim",                       0 },
+	{ ReanimationType::REANIM_CLOVER_BURST,                        "reanim\\CloverBurst.reanim",                       0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :

@@ -39,8 +39,8 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool hasAchiev
     mSpecialSeed = SEED_NONE;
     if (mAwardType == AWARD_FORLEVEL && mApp->IsFirstTimeAdventureMode() && !mApp->mPlayedQuickplay)
         mSpecialSeed = LawnApp::GetSpecialSeedForLevel(aLevel - 1);
-    // Past the last normal plant there is nothing else to show, so open on the special plant.
-    if (mSpecialSeed != SEED_NONE && aLevel - 1 > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
+    // If the level awards no normal plant, there is nothing else to show, so open on the special plant.
+    if (mSpecialSeed != SEED_NONE && !LawnApp::HasNormalAward(aLevel - 1))
         mShowingSpecialSeed = true;
 
     if (mAwardType == AWARD_CREDITS_ZOMBIENOTE)

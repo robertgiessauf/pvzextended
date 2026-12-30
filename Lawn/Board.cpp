@@ -2305,6 +2305,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		theSeedType == SeedType::SEED_PUFFPULT ||
 		theSeedType == SeedType::SEED_COCONUTPULT ||
 		theSeedType == SeedType::SEED_GARLICPULT ||
+		theSeedType == SeedType::SEED_BELLADONNA ||
 		theSeedType == SeedType::SEED_KERNELPULT ||
 		theSeedType == SeedType::SEED_MELONPULT ||
 		theSeedType == SeedType::SEED_WINTERMELON)
@@ -8747,6 +8748,16 @@ void Board::KeyChar(SexyChar theChar)
 	if (theChar == _S('F'))
 	{
 		AddZombie(ZombieType::ZOMBIE_BALLOON, Zombie::ZOMBIE_WAVE_DEBUG);
+		return;
+	}
+	if (theChar == _S('W'))
+	{
+		AddZombie(ZombieType::ZOMBIE_GHOST_WIZARD, Zombie::ZOMBIE_WAVE_DEBUG);
+		return;
+	}
+	if (theChar == _S('T'))
+	{
+		AddZombie(ZombieType::ZOMBIE_TORCHWOOD_HEAD, Zombie::ZOMBIE_WAVE_DEBUG);
 		return;
 	}
 	if (theChar == _S('n'))

@@ -63,7 +63,7 @@ public:
     /*inline*/ int		CountOfTypeOnConveyorBelt(SeedType theSeedType);
     void			    UpdateConveyorBelt();
     void			    UpdateWidth();
-    void			    RefreshAllPackets();
+    void			    RefreshAllPackets(SeedType theExceptFor = SeedType::SEED_NONE);
 };
 
 void				    SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, SeedType theImitaterType, float theOffsetX, float theOffsetY, float theScale);

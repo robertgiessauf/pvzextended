@@ -1664,7 +1664,7 @@ void LawnApp::CheckForGameEnd()
 		int aLevel = mBoard->mLevel;
 		KillBoard();
 
-		if (IsFirstTimeAdventureMode() && ((aLevel <= LAST_ADVENTURE_PLANT_REWARD_LEVEL && aLevel != 49) ||
+		if (IsFirstTimeAdventureMode() && (HasNormalAward(aLevel) ||
 			GetSpecialSeedForLevel(aLevel) != SeedType::SEED_NONE))
 		{
 			ShowAwardScreen(AwardType::AWARD_FORLEVEL, true);
@@ -2584,6 +2584,10 @@ bool LawnApp::CanStartBonusLevel(GameMode theGameMode)
 		(HasFinishedAdventure() || mPlayerInfo->mLevel > aLevelsRequired));
 }
 
+// After 5-8 a normal plant is awarded only after these levels (51 is 6-1). They follow the Melon-pult in SeedType order.
+static const int LATE_PLANT_LEVELS[] = { 51, 52, 57 };
+static_assert((int)LENGTH(LATE_PLANT_LEVELS) == (int)LAST_ADVENTURE_SEED - (int)SeedType::SEED_MELONPULT, "Every normal plant needs a level that awards it");
+
 static int GetAdventurePlantIndexForLevel(int theLevel)
 {
 	if (theLevel <= 0)
@@ -2604,12 +2608,33 @@ static int GetAdventurePlantIndexForLevel(int theLevel)
 	{
 		aSeedsHasGot -= 1;
 	}
-	return min(aSeedsHasGot, (int)SeedType::SEED_MELONPULT + 1);
+	aSeedsHasGot = min(aSeedsHasGot, (int)SeedType::SEED_MELONPULT + 1);
+	for (int aLateLevel : LATE_PLANT_LEVELS)
+	{
+		if (theLevel > aLateLevel)
+			aSeedsHasGot++;
+	}
+	return aSeedsHasGot;
+}
+
+// Whether finishing theLevel for the first time awards a normal plant or an item, and not just a money bag.
+bool LawnApp::HasNormalAward(int theLevel)
+{
+	if (theLevel <= LAST_GAPLESS_REWARD_LEVEL)
+		return true;
+
+	for (int aLateLevel : LATE_PLANT_LEVELS)
+	{
+		if (theLevel == aLateLevel)
+			return true;
+	}
+	return false;
 }
 
 SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
 {
-	return (SeedType)min(GetAdventurePlantIndexForLevel(theLevel), (int)SeedType::SEED_MELONPULT);
+	// A level that awards nothing stands for the newest plant the player has by then.
+	return (SeedType)(GetAdventurePlantIndexForLevel(theLevel) - (HasNormalAward(theLevel) ? 0 : 1));
 }
 
 bool LawnApp::HasGlove()
@@ -2619,7 +2644,7 @@ bool LawnApp::HasGlove()
 
 // The levels after which special plants are awarded, on top of the normal plant (13 is 2-3).
 // Special plants are handed out in SeedType order from FIRST_SPECIAL_SEED, one per level.
-static const int SPECIAL_SEED_LEVELS[] = { 3, 6, 8, 13, 16, 18, 23, 26, 28, 33, 36, 38, 43, 46, 47, 48, 49 };
+static const int SPECIAL_SEED_LEVELS[] = { 3, 6, 8, 13, 16, 18, 23, 26, 28, 33, 36, 38, 43, 46, 48, 53, 56, 58 };
 static const int NUM_SPECIAL_SEEDS = (int)SeedType::NUM_SEED_TYPES - (int)FIRST_SPECIAL_SEED;
 static_assert((int)LENGTH(SPECIAL_SEED_LEVELS) == NUM_SPECIAL_SEEDS, "Every special plant needs a level that awards it");
 
@@ -2665,12 +2690,10 @@ int LawnApp::GetSeedsAvailable()
 	int aLevel = mPlayerInfo->mLevel;
 	if (HasFinishedAdventure())
 	{
-		return (int)SeedType::SEED_MELONPULT + 1;
+		return (int)LAST_ADVENTURE_SEED + 1;
 	}
 
 	int aSeedsAvailable = GetAdventurePlantIndexForLevel(aLevel);
-	if (aLevel > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
-		aSeedsAvailable = (int)SeedType::SEED_MELONPULT + 1;
 	// Loan the daytime starter plants without advancing the player's adventure.
 	if (mBoard && (mGameMode == GameMode::GAMEMODE_BONUS_FIRE_UPGRADE || mGameMode == GameMode::GAMEMODE_BONUS_SNOW_UPGRADE))
 		aSeedsAvailable = max(aSeedsAvailable, (int)SeedType::SEED_POTATOMINE + 1);

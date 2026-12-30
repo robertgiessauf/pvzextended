@@ -11,7 +11,8 @@ functions. The usual bug is a missed check, so work from a similar existing plan
 ## 1. Settle the design
 
 Needed before coding: behaviour, sun cost, recharge, damage, night plant or not, and how the player gets it.
-Ask only for what the request leaves open. New plants have so far been **special plants** (section 2), so that is the default.
+Ask only for what the request leaves open. There are two kinds: **normal plants** (green packet, one per adventure level) and
+**special plants** (red packet, awarded on top). They differ in where the enum value goes and in the award table, see section 3.
 
 ## 2. Pick a sibling and list its checks
 
@@ -29,14 +30,20 @@ grep -rnE 'SEED_COCONUTPULT\b|REANIM_COCONUTPULT\b' --include=*.cpp --include=*.
 | mine | `SEED_BUTTERMINE` |
 | support plant acting on neighbours | `SEED_HEALINGALOE`, `SEED_ESPRESSOBUSH` |
 | nut | `SEED_DEFLECTORNUT`, `SEED_PLANTERNNUT` |
+| plant that moves zombies | `SEED_GUSTGOURD` |
+| plant that reacts to dying zombies | `SEED_COMPOSTSHROOM` (`Zombie::TryCompost`) |
+| lasting effect on a zombie | `SEED_BELLADONNA` (`Zombie::ApplyPoison`, `UpdatePoison`) |
+| single use, affects the seed packets | `SEED_LUCKYCLOVER` |
 
 Go through **every** hit and decide whether the new plant needs it too. Commit `985c53e` is a complete example
 (three plants, one with its own sound): `git show 985c53e -- '*.cpp' '*.h' Debug/properties`.
 
 ## 3. Always required
 
-1. **`ConstEnums.h`, `SeedType`**: add `SEED_X` directly before `NUM_SEED_TYPES`. Never insert it earlier: special plants
-   are awarded in enum order, and Zen Garden pots store the raw number in the player's profile.
+1. **`ConstEnums.h`, `SeedType`**: a special plant goes directly before `NUM_SEED_TYPES`, because special plants are awarded in enum order.
+   A normal plant goes right after the last normal plant, `LAST_ADVENTURE_SEED` (`GameConstants.h`); update that constant. This shifts the
+   numbers of all later plants, so Zen Garden pots in existing profiles change their plant (the owner accepts that), and levels in progress
+   no longer fit: raise `SAVE_FILE_VERSION`.
 2. **`ConstEnums.h`, `ReanimationType`**: add `REANIM_X` directly before `NUM_REANIMS`, one per animation, effects included.
 3. **`Lawn/Plant.cpp`, `gPlantDefs`**: add the row at the same position as in the enum. Columns: seed, `nullptr`, reanim,
    packet index (unused), sun cost, recharge in ticks, subclass, launch rate in ticks, string name.
@@ -45,7 +52,9 @@ Go through **every** hit and decide whether the new plant needs it too. Commit `
 4. **`Sexy.TodLib/Reanimator.cpp`, `gLawnReanimationArray`**: one row per `REANIM_X`, in enum order.
 5. **`LawnApp.cpp`, `SPECIAL_SEED_LEVELS`** (special plants): add the level that awards it. A `static_assert` fails if the count
    does not match. Entry N belongs to the Nth special plant. Avoid levels already listed and those that drop a note
-   (9, 19, 29, 39, 59) and the final level 60. Levels after 49 have not been used yet; the award code looks ready for them but is untested.
+   (9, 19, 29, 39, 59) and the final level 60. x-3, x-6 and x-8 are taken in every area, so another plant needs a new spot.
+   **Normal plants**: up to level 48 the plant follows from the level number. Later ones need an entry in `LATE_PLANT_LEVELS`, in enum order.
+   Still free: 50, 53, 55, 56, 58. Those levels drop a money bag until then.
 6. **`Debug/properties/LawnStrings.txt`**: `[X]`, `[X_TOOLTIP]`, `[X_DESCRIPTION_HEADER]`, `[X_DESCRIPTION]`, where X is the string
    name from `gPlantDefs`. Copy the format of `[COCONUT_PULT]`. A missing entry shows as `<Missing X>` in the game.
    The description must match the real numbers, and it ends with a humorous `{FLAVOR}` text.
@@ -89,9 +98,12 @@ Go through **every** hit and decide whether the new plant needs it too. Commit `
 **Art that is larger than its tile or has hidden parts**: `Lawn/System/ReanimationLawn.cpp`, `GetPlantImageSize` (otherwise the packet
 image is cut off) and `DrawReanimatorFrame` (hide tracks that should not show on the packet).
 
-**Too pale when copied by the Imitater**: the plant lists in `Plant::DrawSeedType`, `Plant::ImitaterMorph` and `SeedPacketDrawSeed` (`Lawn/SeedPacket.cpp`).
+**Too pale when copied by the Imitater** (regular plants only, special plants can't be copied): the plant lists in `Plant::DrawSeedType`, `Plant::ImitaterMorph` and `SeedPacketDrawSeed` (`Lawn/SeedPacket.cpp`).
 
 **Sits wrong in the almanac**: `AlmanacDialog::SetupPlant`.
+
+**Tints a zombie** (`Zombie::DrawReanim`): use the same color for `aColorOverride` and `aExtraAdditiveColor`. Without 3D acceleration the
+additive color replaces the other one, so a dark one turns the zombie black.
 
 ## 5. New image or sound used from C++
 

@@ -60,7 +60,9 @@ ZombieDefinition gZombieDefs[NUM_ZOMBIE_TYPES] = {
     { ZOMBIE_EXPLOSIVE_NEWSPAPER, REANIM_ZOMBIE_NEWSPAPER,  2,      10,          1,      1000,   _S("EXPLOSIVE_NEWSPAPER_ZOMBIE")},
     { ZOMBIE_GHOST,               REANIM_ZOMBIE,            2,      2,          1,      1000,   _S("GHOST_ZOMBIE")},
     { ZOMBIE_EXPLODONUT_HEAD,     REANIM_ZOMBIE,            4,      10,         5,      1200,   _S("EXPLODONUT_HEAD_ZOMBIE" )},
-    { ZOMBIE_FIREPEA_HEAD,        REANIM_ZOMBIE,            3,      14,         5,      1500,   _S("FIREPEA_HEAD_ZOMBIE" )}
+    { ZOMBIE_FIREPEA_HEAD,        REANIM_ZOMBIE,            3,      14,         5,      1500,   _S("FIREPEA_HEAD_ZOMBIE" )},
+    { ZOMBIE_TORCHWOOD_HEAD,      REANIM_ZOMBIE,            2,      22,         5,      4000,   _S("TORCHWOOD_HEAD_ZOMBIE" )},
+    { ZOMBIE_GHOST_WIZARD,         REANIM_ZOMBIE,            5,      37,         5,      1000,   _S("GHOST_WIZARD" )}
 };
 
 static ZombieType gBossZombieList[] = {  
@@ -114,6 +116,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mIceTrapCounter = 0;
     mGhostExposedCounter = 0;
     mButteredCounter = 0;
+    mGustCounter = 0;
+    mPoisonCounter = 0;
+    mTriedCompost = false;
     mMindControlled = false;
     mBlowingAway = false;
     mHasHead = true;
@@ -832,6 +837,40 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
         mVariant = false;
         break;
     }
+    case ZombieType::ZOMBIE_TORCHWOOD_HEAD:
+    {
+        LoadPlainZombieReanim();
+        ReanimShowPrefix("anim_hair", RENDER_GROUP_HIDDEN);
+        ReanimShowPrefix("anim_head", RENDER_GROUP_HIDDEN);
+        ReanimShowPrefix("Zombie_tie", RENDER_GROUP_HIDDEN);
+        Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+        ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName("Zombie_body");
+        Reanimation* aHeadReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_TORCHWOOD_HEAD);
+        aHeadReanim->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
+        mSpecialHeadReanimID = mApp->ReanimationGetID(aHeadReanim);
+        AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
+        aBodyReanim->mFrameBasePose = 0;
+        TodScaleRotateTransformMatrix(aAttachEffect->mOffset, 65.0f, -5.0f, 0.0f, -0.8f, 0.8f);
+        mBodyHealth = 500;
+        mPhaseCounter = TORCHWOOD_HEAD_THAW_INTERVAL;
+        mVariant = false;
+        break;
+    }
+
+    case ZombieType::ZOMBIE_GHOST_WIZARD:
+    {
+        LoadPlainZombieReanim();
+        Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+        Reanimation* aStaffReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_GHOST_WIZARD);
+        aStaffReanim->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 12.0f);
+        mSpecialHeadReanimID = mApp->ReanimationGetID(aStaffReanim);
+        ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName("Zombie_flaghand");
+        AttachReanim(aTrackInstance->mAttachmentID, aStaffReanim, 0.0f, 0.0f);
+        aBodyReanim->mFrameBasePose = 0;
+        mBodyHealth = 500;
+        break;
+    }
+
     case ZombieType::ZOMBIE_TALLNUT_HEAD:  
     {
         LoadPlainZombieReanim();
@@ -1051,6 +1090,21 @@ void Zombie::SetupReanimLayers(Reanimation* aReanim, ZombieType theZombieType)
         // No legs or feet: DrawGhostTail draws a wispy tail in their place.
         aReanim->AssignRenderGroupToPrefix("Zombie_innerleg", RENDER_GROUP_HIDDEN);
         aReanim->AssignRenderGroupToPrefix("Zombie_outerleg", RENDER_GROUP_HIDDEN);
+    }
+    else if (theZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
+    {
+        // The hood takes the place of the bucket; the hand that holds the staff is the flag zombie's.
+        aReanim->AssignRenderGroupToPrefix("anim_bucket", RENDER_GROUP_NORMAL);
+        aReanim->AssignRenderGroupToPrefix("anim_hair", RENDER_GROUP_HIDDEN);
+        aReanim->AssignRenderGroupToPrefix("Zombie_tie", RENDER_GROUP_HIDDEN);
+        aReanim->AssignRenderGroupToPrefix("anim_innerarm", RENDER_GROUP_HIDDEN);
+        aReanim->AssignRenderGroupToTrack("Zombie_flaghand", RENDER_GROUP_NORMAL);
+        aReanim->AssignRenderGroupToTrack("Zombie_innerarm_screendoor", RENDER_GROUP_NORMAL);
+        aReanim->SetImageOverride("anim_bucket", IMAGE_REANIM_GHOSTWIZARD_HOOD);
+        aReanim->SetImageOverride("Zombie_body", IMAGE_REANIM_GHOSTWIZARD_BODY);
+        aReanim->SetImageOverride("Zombie_outerarm_upper", IMAGE_REANIM_GHOSTWIZARD_OUTERARM_UPPER);
+        aReanim->SetImageOverride("Zombie_outerarm_lower", IMAGE_REANIM_GHOSTWIZARD_OUTERARM_LOWER);
+        aReanim->SetImageOverride("Zombie_innerarm_screendoor", IMAGE_REANIM_GHOSTWIZARD_INNERARM_SCREENDOOR);
     }
 }
 
@@ -2497,6 +2551,24 @@ void Zombie::UpdateZombiePeaHead()
         mPhaseCounter = 150;
     }
 }
+
+// Zombies near the burning head cannot be chilled (see IsProtectedFromCold). This thaws those that were cold before they came near.
+void Zombie::UpdateZombieTorchwoodHead()
+{
+    if (!mHasHead || mPhaseCounter > 0)
+        return;
+
+    mPhaseCounter = TORCHWOOD_HEAD_THAW_INTERVAL;
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        if (!aZombie->IsDeadOrDying() && WarmsZombie(aZombie))
+        {
+            aZombie->RemoveColdEffects();
+        }
+    }
+}
+
 void Zombie::UpdateZombieRepeater()
 {
     if (!mHasHead)
@@ -3569,6 +3641,10 @@ void Zombie::SetupReanimForLostHead()
     ReanimShowPrefix("anim_head", RENDER_GROUP_HIDDEN);
     ReanimShowPrefix("anim_hair", RENDER_GROUP_HIDDEN);
     ReanimShowPrefix("anim_tongue", RENDER_GROUP_HIDDEN);
+    if (mZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
+    {
+        ReanimShowPrefix("anim_bucket", RENDER_GROUP_HIDDEN);
+    }
 }
 
 void Zombie::DropHead(unsigned int theDamageFlags)
@@ -3892,6 +3968,10 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
             GetTrackPosition("Zombie_outerarm_hand", aPosX, aPosY);
             aBodyReanim->SetImageOverride("Zombie_yeti_outerarm_upper", IMAGE_REANIM_ZOMBIE_YETI_OUTERARM_UPPER2);
             break;
+        case ZombieType::ZOMBIE_GHOST_WIZARD:
+            GetTrackPosition("Zombie_outerarm_lower", aPosX, aPosY);
+            aBodyReanim->SetImageOverride("Zombie_outerarm_upper", IMAGE_REANIM_GHOSTWIZARD_OUTERARM_UPPER2);
+            break;
         default:
             GetTrackPosition("Zombie_outerarm_lower", aPosX, aPosY);
             aBodyReanim->SetImageOverride("Zombie_outerarm_upper", IMAGE_REANIM_ZOMBIE_OUTERARM_UPPER2);
@@ -4006,6 +4086,7 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
 
         if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)
         {
+            TryCompost();
             DieNoLoot();
         }
     }
@@ -4614,6 +4695,10 @@ void Zombie::UpdateActions()
     {
         UpdateZombiePeaHead();
     }
+    if (mZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD)
+    {
+        UpdateZombieTorchwoodHead();
+    }
     if (mZombieType == ZombieType::ZOMBIE_REPEATER_PEA_HEAD)
     {
         UpdateZombieRepeater();
@@ -4726,6 +4811,10 @@ void Zombie::UpdatePlaying()
     {
         mGhostExposedCounter--;
     }
+    if (mGustCounter > 0)
+    {
+        UpdateGust();
+    }
     if (mButteredCounter > 0)
     {
         mButteredCounter--;
@@ -4754,6 +4843,11 @@ void Zombie::UpdatePlaying()
     if (mZombieType == ZombieType::ZOMBIE_BOSS)
     {
         UpdateBoss();
+    }
+
+    if (mPoisonCounter > 0)
+    {
+        UpdatePoison();
     }
 
     if (!IsDeadOrDying() && mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
@@ -4931,13 +5025,19 @@ float Zombie::GetKnockBackDistance()
     return min(KNOCK_BACK_MAX_DISTANCE, KNOCK_BACK_DISTANCE * sqrt(270.0f / max(aToughness, 1.0f)));
 }
 
-// Moves the zombie against its walking direction, but never off the lawn.
+// Moves the zombie against its walking direction.
 void Zombie::KnockBack(float theDistance)
 {
+    PushSideways(IsWalkingBackwards() ? -theDistance : theDistance);
+}
+
+// Moves the zombie to the right, or to the left if theDistance is negative, but never off the lawn.
+void Zombie::PushSideways(float theDistance)
+{
     float aMoveX;
-    if (IsWalkingBackwards())
+    if (theDistance < 0.0f)
     {
-        aMoveX = -ClampFloat(mPosX - KNOCK_BACK_LEFT_EDGE, 0.0f, theDistance);
+        aMoveX = -ClampFloat(mPosX - KNOCK_BACK_LEFT_EDGE, 0.0f, -theDistance);
     }
     else
     {
@@ -4967,6 +5067,49 @@ void Zombie::KnockBack(float theDistance)
                 aFollower->mX = (int)aFollower->mPosX;
             }
         }
+    }
+}
+
+// The wind of a Gust Gourd also catches balloons, but it goes right through ghosts and cannot move a Zomboni.
+bool Zombie::CanBeBlownBack()
+{
+    if (mZombieType == ZombieType::ZOMBIE_GHOST || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
+        return false;
+
+    // Its leap over a plant is aimed at a landing spot.
+    if (mZombiePhase == ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_2 || mZombiePhase == ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_7)
+        return false;
+
+    if (mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING)
+        return !IsDeadOrDying();
+
+    return CanBeKnockedBack();
+}
+
+void Zombie::BlowBack()
+{
+    mGustCounter = GUST_INTERVAL;
+}
+
+// Slides the zombie back at the start of the countdown: fast at first, then slower. The wind always blows to the right.
+void Zombie::UpdateGust()
+{
+    int aTime = GUST_INTERVAL - mGustCounter;
+    mGustCounter--;
+    if (aTime >= GUST_PUSH_TIME || !CanBeBlownBack())
+        return;
+
+    bool aIsGargantuar = mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR;
+    float aDistance = aIsGargantuar ? GUST_PUSH_DISTANCE_GARGANTUAR : GUST_PUSH_DISTANCE;
+    float aLeft = 1.0f - (float)aTime / GUST_PUSH_TIME;
+    float aLeftNext = 1.0f - (float)(aTime + 1) / GUST_PUSH_TIME;
+
+    float aOldGroundY = GetPosYBasedOnRow(mRow);
+    PushSideways(aDistance * (aLeft * aLeft - aLeftNext * aLeftNext));
+    // A frozen or buttered zombie does not follow the slope of the roof by itself, see UpdateZombiePosition().
+    if (IsImmobilizied())
+    {
+        mPosY += GetPosYBasedOnRow(mRow) - aOldGroundY;
     }
 }
 
@@ -5958,6 +6101,14 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aExtraAdditiveColor = aColorOverride;
         aEnableExtraAdditiveDraw = true;
     }
+    else if (mPoisonCounter > 0)
+    {
+        // Green, because purple stands for hypnotized zombies. Both colors have to be the same: without 3D acceleration
+        // the additive one replaces the other instead of adding to it.
+        aColorOverride = Color(120, 205, 80, aFadeAlpha);
+        aExtraAdditiveColor = aColorOverride;
+        aEnableExtraAdditiveDraw = true;
+    }
     else if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM && mBodyHealth < 100)
     {
         aColorOverride = Color(100, 150, 25, aFadeAlpha);
@@ -6609,7 +6760,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
     if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
     {
         if (thePlant->mSeedType == SeedType::SEED_CHERRYBOMB || thePlant->mSeedType == SeedType::SEED_JALAPENO || 
-            thePlant->mSeedType == SeedType::SEED_BLOVER || thePlant->mSeedType == SeedType::SEED_SQUASH)
+            thePlant->mSeedType == SeedType::SEED_BLOVER || thePlant->mSeedType == SeedType::SEED_LUCKYCLOVER || thePlant->mSeedType == SeedType::SEED_SQUASH)
         {
             return false;
         }
@@ -7192,7 +7343,7 @@ void Zombie::CheckForPool()
 
     if (!mInPool && aIsPoolSquare)
     {
-        if (mBoard->mIceTrapCounter > 0)
+        if (mBoard->mIceTrapCounter > 0 && !IsProtectedFromCold())
         {
             mIceTrapCounter = mBoard->mIceTrapCounter;
             ApplyChill(true);
@@ -7323,7 +7474,7 @@ void Zombie::EatPlant(Plant* thePlant)
     }
 
     bool triggered = false;
-    if (thePlant->mSeedType == SeedType::SEED_BLOVER)
+    if (thePlant->mSeedType == SeedType::SEED_BLOVER || thePlant->mSeedType == SeedType::SEED_LUCKYCLOVER)
     {
         triggered = true;
     }
@@ -7459,7 +7610,7 @@ bool Zombie::TrySpawnLevelAward()
         {
             aCoinType = mApp->HasFinishedAdventure() ? CoinType::COIN_AWARD_MONEY_BAG : CoinType::COIN_AWARD_SILVER_SUNFLOWER;
         }
-        else if (mApp->HasFinishedAdventure() || mBoard->mLevel == 49 || mBoard->mLevel > LAST_ADVENTURE_PLANT_REWARD_LEVEL)
+        else if (mApp->HasFinishedAdventure() || !LawnApp::HasNormalAward(mBoard->mLevel))
         {
             aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
         }
@@ -7601,6 +7752,7 @@ void Zombie::DropLoot()
 
 void Zombie::DieWithLoot()
 {
+    TryCompost();
     DieNoLoot();
     DropLoot();
 }
@@ -7798,7 +7950,7 @@ void Zombie::StopZombieSound()
 
 void Zombie::ApplyChill(bool theIsIceTrap)
 {
-    if (!CanBeChilled())
+    if (!CanBeChilled() || IsProtectedFromCold())
         return;
 
     if (mChilledCounter == 0)
@@ -8270,6 +8422,11 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
     if (mBodyHealth <= 0)
     {
         mBodyHealth = 0;
+        bool aIsComposted = TryCompost();
+        if (!aIsComposted && !TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
+        {
+            TryRaiseGhost();
+        }
         PlayDeathAnim(theDamageFlags);
         DropLoot();
     }
@@ -8280,6 +8437,23 @@ void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
     if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || IsDeadOrDying() ||
         (mZombieType == ZombieType::ZOMBIE_GHOST && !IsGhostExposed()))
         return;
+
+    if (IsColdResistant())
+    {
+        bool aIsFire = TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_FIRE);
+        if (TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_FREEZE))
+        {
+            // Plasma peas are fire and ice at once; only their fire hurts a little.
+            if (!aIsFire)
+                return;
+
+            theDamage = (theDamage + 3) / 4;
+        }
+        else if (aIsFire)
+        {
+            theDamage = (theDamage + 1) / 2;
+        }
+    }
 
     int aDamageRemaining = theDamage;
 
@@ -8523,6 +8697,142 @@ bool Zombie::IsGhostExposed()
     return false;
 }
 
+// Called when this zombie dies, in whatever way. Returns true if a Compost-shroom nearby turned it into sun, which leaves
+// nothing for a Ghost Wizard to raise. Only the closest Compost-shroom gets it.
+bool Zombie::TryCompost()
+{
+    if (mTriedCompost || !IsOnBoard() || mZombieType == ZombieType::ZOMBIE_BOSS)
+        return false;
+
+    mTriedCompost = true;
+    if (mBoard->HasLevelAwardDropped())
+        return false;
+
+    Plant* aBestPlant = nullptr;
+    float aBestDistance = 0.0f;
+    Rect aZombieRect = GetZombieRect();
+    Plant* aPlant = nullptr;
+    while (mBoard->IteratePlants(aPlant))
+    {
+        if (!aPlant->CanCompost(this))
+            continue;
+
+        float aDistance = Distance2D(aPlant->mX + 40.0f, aPlant->mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2);
+        if (aBestPlant == nullptr || aDistance < aBestDistance)
+        {
+            aBestPlant = aPlant;
+            aBestDistance = aDistance;
+        }
+    }
+
+    if (aBestPlant == nullptr)
+        return false;
+
+    aBestPlant->Compost(this);
+    return true;
+}
+
+// Machines can't be poisoned, and a bobsled team only once it has left its sled.
+bool Zombie::CanBePoisoned()
+{
+    return
+        mZombieType != ZombieType::ZOMBIE_ZAMBONI && mZombieType != ZombieType::ZOMBIE_CATAPULT && mZombieType != ZombieType::ZOMBIE_BOSS &&
+        !IsBobsledTeamWithSled() && !mMindControlled && !IsDeadOrDying();
+}
+
+void Zombie::ApplyPoison()
+{
+    if (CanBePoisoned())
+    {
+        mPoisonCounter = POISON_TIME;
+    }
+}
+
+void Zombie::UpdatePoison()
+{
+    mPoisonCounter--;
+
+    // It waits while nothing else could hit the zombie either, for example in the middle of a jump.
+    unsigned int aDamageRangeFlags = 0U;
+    SetBit(aDamageRangeFlags, (int)DamageRangeFlags::DAMAGES_GROUND, true);
+    SetBit(aDamageRangeFlags, (int)DamageRangeFlags::DAMAGES_FLYING, true);
+    SetBit(aDamageRangeFlags, (int)DamageRangeFlags::DAMAGES_SUBMERGED, true);
+    if (mZombieAge % POISON_DAMAGE_INTERVAL != 0 || !CanBePoisoned() || !EffectedByDamage(aDamageRangeFlags))
+        return;
+
+    Rect aZombieRect = GetZombieRect();
+    Reanimation* aBubblesReanim = mApp->AddReanimation(aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + 20.0f, mRenderOrder + 1, ReanimationType::REANIM_POISON_BUBBLES);
+    aBubblesReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+    aBubblesReanim->mAnimRate = 24.0f;
+
+    // The head can come off while the helmet is still in one piece. Left on, the helmet would go on protecting the body,
+    // and the headless zombie would never collapse.
+    if (CanLoseBodyParts() && mBodyHealth - POISON_DAMAGE < mBodyMaxHealth / 3)
+    {
+        DropHelm(0U);
+    }
+
+    unsigned int aDamageFlags = 0U;
+    SetBit(aDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH, true);
+    TakeBodyDamage(POISON_DAMAGE, aDamageFlags);
+}
+
+// Called when this zombie dies and leaves a body: a Ghost Wizard nearby turns it into a ghost.
+void Zombie::TryRaiseGhost()
+{
+    if (!IsOnBoard() || mMindControlled || mInPool || IsFlying() ||
+        mZombieType == ZombieType::ZOMBIE_GHOST || mZombieType == ZombieType::ZOMBIE_GHOST_WIZARD ||
+        mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT ||
+        mZombieType == ZombieType::ZOMBIE_BUNGEE || mZombieType == ZombieType::ZOMBIE_BOSS ||
+        !mBoard->RowCanHaveZombieType(mRow, ZombieType::ZOMBIE_GHOST))
+        return;
+
+    Zombie* aWizard = nullptr;
+    while (mBoard->IterateZombies(aWizard))
+    {
+        if (aWizard->mZombieType != ZombieType::ZOMBIE_GHOST_WIZARD || aWizard->IsDeadOrDying() || !aWizard->mHasHead ||
+            aWizard->mMindControlled || aWizard->IsImmobilizied() || aWizard->mPhaseCounter > 0 ||
+            abs(aWizard->mRow - mRow) > 1 || abs(aWizard->mPosX - mPosX) > GHOST_WIZARD_RAISE_RADIUS)
+            continue;
+
+        ZombieID aWizardID = mBoard->ZombieGetID(aWizard);
+        int aGhostCount = 0;
+        Zombie* aZombie = nullptr;
+        while (mBoard->IterateZombies(aZombie))
+        {
+            if (aZombie->mZombieType == ZombieType::ZOMBIE_GHOST && aZombie->mRelatedZombieID == aWizardID && !aZombie->IsDeadOrDying())
+            {
+                aGhostCount++;
+            }
+        }
+        if (aGhostCount >= GHOST_WIZARD_MAX_GHOSTS)
+            continue;
+
+        Zombie* aGhost = mBoard->AddZombieInRow(ZombieType::ZOMBIE_GHOST, mRow, aWizard->mFromWave);
+        if (aGhost == nullptr)
+            return;
+
+        aWizard->mPhaseCounter = GHOST_WIZARD_RAISE_COOLDOWN;
+        aGhost->mRelatedZombieID = aWizardID;
+        aGhost->mPosX = mPosX;
+        aGhost->mPosY = aGhost->GetPosYBasedOnRow(mRow);
+        aGhost->mX = (int)aGhost->mPosX;
+        aGhost->mY = (int)aGhost->mPosY;
+        aGhost->mAltitude = CLIP_HEIGHT_OFF;
+        aGhost->mZombiePhase = ZombiePhase::PHASE_RISING_FROM_GRAVE;
+        aGhost->mPhaseCounter = 150;
+
+        int aParticleY = aGhost->mY + 110;
+        if (aGhost->IsOnHighGround())
+        {
+            aParticleY -= HIGH_GROUND_HEIGHT;
+        }
+        mApp->AddTodParticle(aGhost->mX + 60, aParticleY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0), ParticleEffect::PARTICLE_ZOMBIE_RISE);
+        mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
+        return;
+    }
+}
+
 void Zombie::SetRow(int theRow)
 {
     TOD_ASSERT(theRow >= 0 && theRow <= MAX_GRID_SIZE_Y);
@@ -8624,6 +8934,7 @@ bool Zombie::IsZombotany(ZombieType theZombieType)
         theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
         theZombieType == ZombieType::ZOMBIE_EXPLODONUT_HEAD ||
         theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD ||
+        theZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD ||
         theZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD || 
         theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
         theZombieType == ZombieType::ZOMBIE_SQUASH_HEAD;
@@ -8647,7 +8958,8 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
         theZombieType == ZombieType::ZOMBIE_GATLING_HEAD || 
         theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
         theZombieType == ZombieType::ZOMBIE_EXPLODONUT_HEAD ||
-        theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD;
+        theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD ||
+        theZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD;
 }
 
 bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)
@@ -8750,7 +9062,7 @@ void Zombie::HitIceTrap()
     }
 
     ApplyChill(true);
-    if (!CanBeFrozen())
+    if (!CanBeFrozen() || IsProtectedFromCold())
         return;
     
     if (mInPool)
@@ -8882,7 +9194,7 @@ void Zombie::ApplyButter(int theDuration)
     // A Kernel-pult hit must not shorten the longer hold of a Butter Mine.
     mButteredCounter = max(mButteredCounter, theDuration);
     Zombie* aZombie = mBoard->ZombieTryToGet(mRelatedZombieID);
-    if (aZombie)
+    if (aZombie && mZombieType != ZombieType::ZOMBIE_GHOST)  // A raised ghost keeps counting towards its Ghost Wizard's limit.
     {
         aZombie->mRelatedZombieID = ZombieID::ZOMBIEID_NULL;
         mRelatedZombieID = ZombieID::ZOMBIEID_NULL;
@@ -9002,7 +9314,36 @@ void Zombie::MowDown()
     aMoweredReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
     mMoweredReanimID = mApp->ReanimationGetID(aMoweredReanim);
     mZombiePhase = ZombiePhase::PHASE_ZOMBIE_MOWERED;
+    TryCompost();
     DropLoot();
+}
+
+// Separate from CanBeChilled, which also decides whether butter sticks.
+bool Zombie::IsColdResistant()
+{
+    return mZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD && mHasHead;
+}
+
+bool Zombie::WarmsZombie(Zombie* theZombie)
+{
+    return IsColdResistant() && !IsDeadOrDying() && theZombie->mMindControlled == mMindControlled &&
+        abs(theZombie->mRow - mRow) <= 1 && abs(theZombie->mPosX - mPosX) <= TORCHWOOD_HEAD_WARM_RADIUS;
+}
+
+bool Zombie::IsProtectedFromCold()
+{
+    if (IsColdResistant())
+        return true;
+    if (mBoard == nullptr)
+        return false;
+
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        if (aZombie->WarmsZombie(this))
+            return true;
+    }
+    return false;
 }
 
 void Zombie::RemoveColdEffects()
@@ -9079,6 +9420,7 @@ void Zombie::ApplyBurn()
         mZombiePhase = ZombiePhase::PHASE_ZOMBIE_BURNED;
         mPhaseCounter = 300;
         mJustGotShotCounter = 0;
+        TryCompost();
         DropLoot();
 
         if (mZombieType == ZombieType::ZOMBIE_BALLOON)
@@ -9480,6 +9822,8 @@ void Zombie::UpdateDeath()
         case ZombieType::ZOMBIE_GATLING_HEAD:
         case ZombieType::ZOMBIE_SQUASH_HEAD:
         case ZombieType::ZOMBIE_DUCKY_TUBE:
+        case ZombieType::ZOMBIE_TORCHWOOD_HEAD:
+        case ZombieType::ZOMBIE_GHOST_WIZARD:
             if (aBodyReanim->IsAnimPlaying("anim_superlongdeath"))
             {
                 aFallTime = 0.788f;
@@ -10914,6 +11258,14 @@ void Zombie::PreloadZombieResources(ZombieType theZombieType)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_IMP, true);
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED_ZAMBONI, true);
+    }
+    else if (theZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_TORCHWOOD_HEAD, true);
+    }
+    else if (theZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GHOST_WIZARD, true);
     }
     else if (theZombieType == ZombieType::ZOMBIE_CATAPULT)
     {

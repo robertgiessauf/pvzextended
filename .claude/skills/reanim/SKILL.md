@@ -27,7 +27,7 @@ node art/tools/reanim.js compile   Debug/compiled/reanim/CoconutPult.reanim Debu
 
 | Art | Built by |
 |---|---|
-| ButterMine, CoconutPult, EspressoBush, GarlicPult, HealingAloe, VoltShroom | `node art/<Name>/build.js`: sprites, XML and compiled file, effects included |
+| Belladonna, ButterMine, CoconutPult, CompostShroom, EspressoBush, GarlicPult, GustGourd, HealingAloe, LuckyClover, VoltShroom | `node art/<Name>/build.js`: sprites, XML and compiled file, effects included |
 | DeflectorNut, PlanternNut, PuffPult | `art/<Name>/*.ps1` (older, from an image) |
 | anything else | no source; decompile and edit |
 

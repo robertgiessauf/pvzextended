@@ -371,6 +371,10 @@ ZombieType AlmanacDialog::GetZombieType(int theIndex)
         return ZombieType::ZOMBIE_EXPLODONUT_HEAD;
     if (theIndex == ZombieType::ZOMBIE_BOSS + 6)
         return ZombieType::ZOMBIE_FIREPEA_HEAD;
+    if (theIndex == ZombieType::ZOMBIE_BOSS + 7)
+        return ZombieType::ZOMBIE_TORCHWOOD_HEAD;
+    if (theIndex == ZombieType::ZOMBIE_BOSS + 8)
+        return ZombieType::ZOMBIE_GHOST_WIZARD;
     return ZombieType::ZOMBIE_INVALID;
 }
 
@@ -586,6 +590,8 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				case ZombieType::ZOMBIE_CATAPULT:		aZombieGraphics.TranslateF(-24, -1);	break;
 				case ZombieType::ZOMBIE_BOBSLED:		aZombieGraphics.TranslateF(0, -8);		break;
 				case ZombieType::ZOMBIE_LADDER:			aZombieGraphics.TranslateF(0, -3);		break;
+				case ZombieType::ZOMBIE_TORCHWOOD_HEAD:	aZombieGraphics.TranslateF(0, 8);		break;
+				case ZombieType::ZOMBIE_GHOST_WIZARD:	aZombieGraphics.TranslateF(4, 8);		break;
 				}
 				if (ZombieHasSilhouette(aZombieType))
 				{
@@ -836,6 +842,10 @@ void AlmanacDialog::GetZombiePosition(ZombieType theZombieType, int& x, int& y)
         aZombieIndex = ZombieType::ZOMBIE_BOSS + 5;
     else if (theZombieType == ZombieType::ZOMBIE_FIREPEA_HEAD)
         aZombieIndex = ZombieType::ZOMBIE_BOSS + 6;
+    else if (theZombieType == ZombieType::ZOMBIE_TORCHWOOD_HEAD)
+        aZombieIndex = ZombieType::ZOMBIE_BOSS + 7;
+    else if (theZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
+        aZombieIndex = ZombieType::ZOMBIE_BOSS + 8;
     else if (theZombieType == ZombieType::ZOMBIE_BOSS)
         aZombieIndex += 2;
 

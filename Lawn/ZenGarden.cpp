@@ -2358,9 +2358,9 @@ void ZenGarden::SetupForZenTutorial()
 
 SeedType ZenGarden::PickRandomSeedType()
 {
-    SeedType aSeedList[40];
+    SeedType aSeedList[LAST_ADVENTURE_SEED + 1];
     int aSeedCount = 0;
-    for (int i = 0; i < 40; i++)
+    for (int i = 0; i <= LAST_ADVENTURE_SEED; i++)
     {
         SeedType aSeedType = (SeedType)i;
         if (aSeedType != SeedType::SEED_MARIGOLD && aSeedType != SeedType::SEED_FLOWERPOT)

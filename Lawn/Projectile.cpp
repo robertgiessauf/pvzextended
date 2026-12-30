@@ -51,7 +51,8 @@ ProjectileDefinition gProjectileDefinition[] = {
 	{ ProjectileType::PROJECTILE_MINI_FIREPUFF, 0,  6   },
 	{ ProjectileType::PROJECTILE_COCONUT,       0,  200 },
 	{ ProjectileType::PROJECTILE_GARLIC_CLOVE,  0,  20  },
-	{ ProjectileType::PROJECTILE_GARLIC_BULB,   0,  40  }
+	{ ProjectileType::PROJECTILE_GARLIC_BULB,   0,  40  },
+	{ ProjectileType::PROJECTILE_BELLADONNA_BERRY, 0, 20 }
 };
 
 // Each full-size projectile and its mini version. Mini projectiles behave like their
@@ -195,7 +196,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 		mRotation = -2 * PI / 5;  // DEG_TO_RAD(-72.0f);
 		mRotationSpeed = RandRangeFloat(-0.08f, -0.02f);
 	}
-	else if (aBaseType == ProjectileType::PROJECTILE_COCONUT || IsGarlicType(aBaseType))
+	else if (aBaseType == ProjectileType::PROJECTILE_COCONUT || aBaseType == ProjectileType::PROJECTILE_BELLADONNA_BERRY || IsGarlicType(aBaseType))
 	{
 		// They are held at this angle when the pult lets go of them.
 		mRotation = -1.3f;
@@ -554,6 +555,10 @@ unsigned int Projectile::GetDamageFlags(Zombie* theZombie)
 	{
 		SetBit(aDamageFlags, (int)DamageFlags::DAMAGE_FREEZE, true);
 	}
+	if (IsFireType(aBaseType))
+	{
+		SetBit(aDamageFlags, (int)DamageFlags::DAMAGE_FIRE, true);
+	}
 
 	return aDamageFlags;
 }
@@ -712,9 +717,9 @@ void Projectile::UpdateLobMotion()
 		{
 			aMinCollisionZ = -30.0f;
 		}
-		else if (IsGarlicType(GetBaseType()))
+		else if (IsGarlicType(GetBaseType()) || GetBaseType() == ProjectileType::PROJECTILE_BELLADONNA_BERRY)
 		{
-			// Counted from where it was thrown, which is high up. This puts the cloud in the zombie's face.
+			// Counted from where it was thrown, which is high up. This puts the burst in the zombie's face.
 			aMinCollisionZ = 4.0f;
 		}
 		else if (GetBaseType() == ProjectileType::PROJECTILE_COBBIG)
@@ -1107,6 +1112,14 @@ void Projectile::DoImpact(Zombie* theZombie)
 			theZombie->ApplyGarlic();
 		}
 	}
+	else if (aBaseType == ProjectileType::PROJECTILE_BELLADONNA_BERRY)
+	{
+		AddImpactReanim(ReanimationType::REANIM_BELLADONNA_BURST, IMAGE_REANIM_BELLADONNA_BERRY, 1.0f);
+		if (theZombie)
+		{
+			theZombie->ApplyPoison();
+		}
+	}
 
 	if (aEffect != ParticleEffect::PARTICLE_NONE)
 	{
@@ -1186,6 +1199,7 @@ void Projectile::Update()
 		GetBaseType() == ProjectileType::PROJECTILE_ZOMBIE_PEA ||
 		GetBaseType() == ProjectileType::PROJECTILE_SPIKE ||
 		GetBaseType() == ProjectileType::PROJECTILE_FIRESPIKE ||
+		GetBaseType() == ProjectileType::PROJECTILE_BELLADONNA_BERRY ||
 		GetBaseType() == ProjectileType::PROJECTILE_COCONUT || IsGarlicType(GetBaseType()))
 	{
 		aTime = 0;
@@ -1297,6 +1311,10 @@ void Projectile::Draw(Graphics* g)
 		aImage = IMAGE_REANIM_GARLIC_PROJECTILE;
 		aScale = GARLIC_BULB_SCALE;
 	}
+	else if (GetBaseType() == ProjectileType::PROJECTILE_BELLADONNA_BERRY)
+	{
+		aImage = IMAGE_REANIM_BELLADONNA_BERRY;
+	}
 	else
 	{
 		TOD_ASSERT();
@@ -1405,6 +1423,7 @@ void Projectile::DrawShadow(Graphics* g)
 	case ProjectileType::PROJECTILE_COCONUT:
 	case ProjectileType::PROJECTILE_GARLIC_CLOVE:
 	case ProjectileType::PROJECTILE_GARLIC_BULB:
+	case ProjectileType::PROJECTILE_BELLADONNA_BERRY:
 	case ProjectileType::PROJECTILE_WINTERMELON:
 		aOffsetX += 3.0f;
 		aOffsetY += 10.0f;

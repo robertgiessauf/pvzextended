@@ -416,6 +416,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		break;
 
 	case SeedType::SEED_VOLTSHROOM:
+	case SeedType::SEED_COMPOSTSHROOM:
 		aScale = 0.4f;
 		aOffsetX = 9.0f;
 		aOffsetY = 15.0f;
@@ -433,7 +434,15 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		aOffsetY = 15.0f;
 		break;
 
+	case SeedType::SEED_BELLADONNA:
+		aScale = 0.42f;
+		aOffsetX = 13.5f;
+		aOffsetY = 16.5f;
+		break;
+
 	case SeedType::SEED_ESPRESSOBUSH:
+	case SeedType::SEED_GUSTGOURD:
+	case SeedType::SEED_LUCKYCLOVER:
 		aScale = 0.4f;
 		aOffsetX = 9.0f;
 		aOffsetY = 14.0f;
@@ -1237,7 +1246,8 @@ void SeedBank::UpdateWidth()
 	}
 }
 
-void SeedBank::RefreshAllPackets()
+// Packets of theExceptFor, and Imitater packets that copy it, keep recharging.
+void SeedBank::RefreshAllPackets(SeedType theExceptFor)
 {
 	for (int i = 0; i < mNumPackets; i++)
 	{
@@ -1245,6 +1255,12 @@ void SeedBank::RefreshAllPackets()
 		if (aSeedPacket->mPacketType == SeedType::SEED_NONE)
 		{
 			break;
+		}
+
+		SeedType aUseSeedType = aSeedPacket->mPacketType == SeedType::SEED_IMITATER ? aSeedPacket->mImitaterType : aSeedPacket->mPacketType;
+		if (theExceptFor != SeedType::SEED_NONE && aUseSeedType == theExceptFor)
+		{
+			continue;
 		}
 
 		if (aSeedPacket->mRefreshing)

@@ -28,9 +28,11 @@ const int			ADVENTURE_AREAS = 6;
 const int			LEVELS_PER_AREA = 10;
 const int           NUM_LEVELS = ADVENTURE_AREAS * LEVELS_PER_AREA;
 const int			FINAL_LEVEL = NUM_LEVELS;
-// The last normal plant (Melon-pult) is awarded after 5-8; later levels drop a money bag.
-// Update this whenever plants move into or out of the normal adventure order.
-const int           LAST_ADVENTURE_PLANT_REWARD_LEVEL = 48;
+// Every level up to 5-8 (Melon-pult) awards a normal plant or an item. After that only the levels in
+// LATE_PLANT_LEVELS (LawnApp.cpp) award a normal plant, the others drop a money bag.
+const int           LAST_GAPLESS_REWARD_LEVEL = 48;
+// The normal plants come first in SeedType, up to this one, in the order in which they are awarded.
+const SeedType      LAST_ADVENTURE_SEED = SeedType::SEED_LUCKYCLOVER;
 // 1-6 awards the glove instead of a plant. The glove moves a plant to another square
 // and then needs GLOVE_COOLDOWN ticks (100 per second) before it can be used again.
 const int           GLOVE_AWARD_LEVEL = 6;
@@ -40,9 +42,33 @@ const int           GLOVE_COOLDOWN = 1500;
 const SeedType      FIRST_SPECIAL_SEED = SeedType::SEED_MINI_PEASHOOTER;
 // How long (ticks, 100 per second) a Luminous-shroom leaves ghost zombies exposed.
 const int           LUMINOUS_SHROOM_EXPOSE_TIME = 1000;
+// Zombies this close to a Torchwood-head zombie (pixels, own and adjacent lanes) cannot be chilled or frozen.
+// Those that arrive cold are thawed, checked once every interval (ticks).
+const int           TORCHWOOD_HEAD_WARM_RADIUS = 100;
+const int           TORCHWOOD_HEAD_THAW_INTERVAL = 50;
+// A Ghost Wizard turns zombies that die this close to it (pixels, own and adjacent lanes) into ghosts,
+// at most once every cooldown (ticks) and up to a number of ghosts at the same time.
+const int           GHOST_WIZARD_RAISE_RADIUS = 240;
+const int           GHOST_WIZARD_RAISE_COOLDOWN = 500;
+const int           GHOST_WIZARD_MAX_GHOSTS = 3;
 // How long (ticks) a mushroom takes to wake up from a Coffee Bean, and next to an Espresso Bush.
 const int           COFFEE_BEAN_WAKE_UP_TIME = 100;
 const int           ESPRESSO_WAKE_UP_TIME = 1000;
+// A Gust Gourd blows at most once every interval (ticks) and reaches a number of squares ahead. A zombie that was
+// blown back ignores every other gust for the same interval, so that several gourds cannot hold it back forever.
+const int           GUST_INTERVAL = 1000;
+const int           GUST_RANGE_SQUARES = 3;
+// How far a gust pushes (pixels, a square is 80 wide), and how long the push takes (ticks).
+const float         GUST_PUSH_DISTANCE = 80.0f;
+const float         GUST_PUSH_DISTANCE_GARGANTUAR = 40.0f;
+const int           GUST_PUSH_TIME = 50;
+// A Belladonna berry poisons a zombie for some time (ticks). The poison takes health off its body once every interval
+// (ticks), past any helmet and shield. Another berry starts the time again, it does not add to the damage.
+const int           POISON_TIME = 600;
+const int           POISON_DAMAGE = 5;
+const int           POISON_DAMAGE_INTERVAL = 50;
+// A Compost-shroom turns zombies that die this close to it (squares, in every direction) into sun.
+const int           COMPOST_RANGE_SQUARES = 2;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;
