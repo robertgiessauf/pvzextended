@@ -2445,6 +2445,14 @@ bool LawnApp::IsBungeeBlitzLevel()
 	return IsAdventureMode() && mPlayerInfo->mLevel == 45;
 }
 
+bool LawnApp::IsCrumblingRoofLevel()
+{
+	if (mBoard == nullptr || !IsAdventureMode())
+		return false;
+
+	return (mPlayedQuickplay ? mQuickLevel : mPlayerInfo->mLevel) == CRUMBLING_ROOF_LEVEL;
+}
+
 bool LawnApp::IsMiniBossLevel()
 {
 	if (mBoard == nullptr)

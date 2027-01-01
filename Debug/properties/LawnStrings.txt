@@ -2492,6 +2492,9 @@ Diamond
 [ADVICE_BUNGEES_INCOMING]
 Bungees incoming!!!
 
+[ADVICE_ROOF_CRUMBLING]
+The roof is crumbling! Zombies will walk around the holes
+
 [ADVICE_CLICKED_ON_SUN]
 Keep on collecting sun!
 You'll need it to grow more plants!

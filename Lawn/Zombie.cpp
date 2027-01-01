@@ -2899,7 +2899,7 @@ void Zombie::DropFlashTrail()
     aTrailReanim->mOverlayMatrix.m12 += mPosY;
 }
 
-// Every few seconds it dashes two squares ahead, or as far as the first thing it can eat.
+// Every few seconds it dashes two squares ahead, or as far as the first thing it can eat or the first hole in the roof.
 void Zombie::UpdateZombieFlash()
 {
     bool aCanDash = mHasHead && !mIsEating && !mYuckyFace && mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL;
@@ -2907,7 +2907,7 @@ void Zombie::UpdateZombieFlash()
     if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
     {
         bool aIsBeingPushed = mGustCounter > GUST_INTERVAL - GUST_PUSH_TIME;
-        if (mPhaseCounter > 0 || !aCanDash || aIsBeingPushed || HasPreyAhead())
+        if (mPhaseCounter > 0 || !aCanDash || aIsBeingPushed || HasPreyAhead() || IsAvoidingRoofHole())
             return;
 
         mZombiePhase = ZombiePhase::PHASE_FLASH_DASHING;
@@ -2944,7 +2944,7 @@ void Zombie::UpdateZombieFlash()
         {
             DropFlashTrail();
         }
-        if (HasPreyAhead())
+        if (HasPreyAhead() || IsAvoidingRoofHole())
         {
             mDashDistance = 0.0f;
         }
@@ -4904,6 +4904,9 @@ void Zombie::UpdatePlaying()
         mGroanCounter = Rand(1000) + 500;
     }
 
+    if (UpdateRoofHole())
+        return;
+
     if (mIceTrapCounter > 0)
     {
         mIceTrapCounter--;
@@ -5096,6 +5099,86 @@ void Zombie::ApplyGarlic()
     // There is no bite to swallow first, so the grimace follows after a moment.
     mYuckyFaceCounter = HasYuckyFaceImage() ? 50 : 0;
     UpdateAnimSpeed();
+}
+
+static const float ZOMBIE_MIDDLE_X = 60.0f;
+
+// The column of the lawn at a pixel, or one outside of it (-1, 9 and so on).
+static int GetLawnColumn(float theX)
+{
+    return (int)floor((theX - LAWN_XMIN) / 80.0f);
+}
+
+// The column just ahead of the zombie, where it has to notice a hole in the roof to get around it in time.
+int Zombie::GetRoofHoleLookAheadColumn()
+{
+    return GetLawnColumn(mPosX + ZOMBIE_MIDDLE_X + (IsWalkingBackwards() ? ROOF_HOLE_LOOK_AHEAD : -ROOF_HOLE_LOOK_AHEAD));
+}
+
+// True in front of a hole, and until the zombie has arrived in the lane it takes around it.
+bool Zombie::IsAvoidingRoofHole()
+{
+    return mApp->IsCrumblingRoofLevel() &&
+        (mBoard->IsRoofHoleAt(GetRoofHoleLookAheadColumn(), mRow) || fabs(GetPosYBasedOnRow(mRow) - mPosY) > 2.0f);
+}
+
+// Level 6-5: zombies walk around the holes in the roof, and fall in when one opens below them or when they are pushed
+// or driven into one. Ghosts float across. Returns true while the zombie is falling.
+bool Zombie::UpdateRoofHole()
+{
+    if (mZombieHeight == ZombieHeight::HEIGHT_IN_TO_ROOF_HOLE)
+    {
+        mVelZ += ROOF_HOLE_FALL_GRAVITY;
+        mAltitude -= mVelZ;
+        if (mAltitude <= -ROOF_HOLE_DEPTH)
+        {
+            mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_FALLING);
+            DieWithLoot();
+        }
+        return true;
+    }
+
+    // Whatever can be knocked back stands on the ground.
+    if (!mApp->IsCrumblingRoofLevel() || mZombieType == ZombieType::ZOMBIE_GHOST || !CanBeKnockedBack())
+        return false;
+
+    float aMiddleX = mPosX + ZOMBIE_MIDDLE_X;
+    int aColumn = GetLawnColumn(aMiddleX);
+    float aColumnX = aMiddleX - LAWN_XMIN - aColumn * 80.0f;
+    // Garlic can drive a zombie into the lane of a hole. It falls in once it has arrived there, not in its old lane.
+    bool aIsInLane = fabs(GetPosYBasedOnRow(mRow) - mPosY) <= ROOF_HOLE_EDGE;
+    if (mBoard->IsRoofHoleAt(aColumn, mRow) && aIsInLane && aColumnX >= ROOF_HOLE_EDGE && aColumnX <= 80.0f - ROOF_HOLE_EDGE)
+    {
+        StopEating();
+        if (mYuckyFace)
+        {
+            ShowYuckyFace(false);
+            mYuckyFace = false;
+            mYuckyFaceCounter = 0;
+        }
+        mZombieHeight = ZombieHeight::HEIGHT_IN_TO_ROOF_HOLE;
+        mVelZ = 0.0f;
+        return true;
+    }
+
+    int aColumnAhead = GetRoofHoleLookAheadColumn();
+    if (!ZombieNotWalking() && !mYuckyFace && mBoard->IsRoofHoleAt(aColumnAhead, mRow))
+    {
+        // Challenge::CanOpenRoofHole() leaves a way around every hole for zombies that walk to the left.
+        bool aCanGoUp, aCanGoDown;
+        GetNeighborLanes(aCanGoUp, aCanGoDown);
+        aCanGoUp = aCanGoUp && !mBoard->IsRoofHoleAt(aColumn, mRow - 1) && !mBoard->IsRoofHoleAt(aColumnAhead, mRow - 1);
+        aCanGoDown = aCanGoDown && !mBoard->IsRoofHoleAt(aColumn, mRow + 1) && !mBoard->IsRoofHoleAt(aColumnAhead, mRow + 1);
+        if (aCanGoUp && (!aCanGoDown || Rand(2) == 0))
+        {
+            SetRow(mRow - 1);
+        }
+        else if (aCanGoDown)
+        {
+            SetRow(mRow + 1);
+        }
+    }
+    return false;
 }
 
 static const float KNOCK_BACK_DISTANCE = 40.0f;        // in pixels, for a normal zombie; a tile is 80 wide
@@ -6528,6 +6611,13 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
             theDrawPos.mBodyY -= HIGH_GROUND_HEIGHT;
         }
 
+        return;
+    }
+
+    if (mZombieHeight == ZombieHeight::HEIGHT_IN_TO_ROOF_HOLE)
+    {
+        theDrawPos.mBodyY = -mAltitude;
+        theDrawPos.mClipHeight = -mAltitude;
         return;
     }
     
@@ -8731,7 +8821,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
         return false;  
     }
 
-    if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
+    if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED || mZombieHeight == ZombieHeight::HEIGHT_IN_TO_ROOF_HOLE)
     {
         return false;  
     }
@@ -10173,6 +10263,7 @@ bool Zombie::HasShadow()
 
     if (mZombieHeight == ZombieHeight::HEIGHT_DRAGGED_UNDER ||
         mZombieHeight == ZombieHeight::HEIGHT_IN_TO_CHIMNEY ||
+        mZombieHeight == ZombieHeight::HEIGHT_IN_TO_ROOF_HOLE ||
         mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
         return false;
 

@@ -400,6 +400,12 @@ GridItem* Board::GetCraterAt(int theGridX, int theGridY)
 	return GetGridItemAt(GridItemType::GRIDITEM_CRATER, theGridX, theGridY);
 }
 
+// The holes of level 6-5 are craters that never close. Squares outside the lawn are fine to ask about.
+bool Board::IsRoofHoleAt(int theGridX, int theGridY)
+{
+	return mApp->IsCrumblingRoofLevel() && GetCraterAt(theGridX, theGridY) != nullptr;
+}
+
 GridItem* Board::GetGraveStoneAt(int theGridX, int theGridY)
 {
 	return GetGridItemAt(GridItemType::GRIDITEM_GRAVESTONE, theGridX, theGridY);
@@ -708,6 +714,10 @@ void Board::PickZombieWaves()
 		else if (mApp->IsShovelLevel() || mApp->IsBungeeBlitzLevel() || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)
 		{
 			aZombiePoints *= 2;
+		}
+		else if (mApp->IsCrumblingRoofLevel())
+		{
+			aZombiePoints += aZombiePoints / 2;
 		}
 		
 		if (aIntroZombieType != ZombieType::ZOMBIE_INVALID && aIntroZombieType != ZombieType::ZOMBIE_DUCKY_TUBE)
@@ -1324,7 +1334,8 @@ bool Board::ShowGlove()
 		mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_COLUMN &&
 		!mApp->IsWallnutBowlingLevel() &&
 		!mApp->IsSlotMachineLevel() &&
-		!mApp->IsSquirrelLevel();
+		!mApp->IsSquirrelLevel() &&
+		!mApp->IsCrumblingRoofLevel();
 }
 
 // Right of the shovel; with a wide seed bank there is no room before the menu button,
@@ -5023,6 +5034,9 @@ void Board::SetupBungeeDrop(BungeeDropGrid* theBungeeDropGrid)
 	{
 		for (int aGridY = 0; aGridY <= 4; aGridY++)
 		{
+			if (IsRoofHoleAt(aGridX, aGridY))
+				continue;
+
 			int aCount = theBungeeDropGrid->mGridArrayCount;
 			theBungeeDropGrid->mGridArray[aCount].mX = aGridX;
 			theBungeeDropGrid->mGridArray[aCount].mY = aGridY;
@@ -9067,6 +9081,7 @@ bool Board::HasConveyorBeltSeedBank()
 		mApp->IsLittleTroubleLevel() || 
 		mApp->IsStormyNightLevel() || 
 		mApp->IsBungeeBlitzLevel() || 
+		mApp->IsCrumblingRoofLevel() || 
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT || 
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN || 
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL;
@@ -9926,7 +9941,7 @@ void Board::UpdateGridItems()
 			aGridItem->mGridItemCounter++;
 		}
 
-		if (aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+		if (aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER && mApp->mGameScene == GameScenes::SCENE_PLAYING && !mApp->IsCrumblingRoofLevel())
 		{
 			if (aGridItem->mGridItemCounter > 0)
 			{

@@ -271,6 +271,7 @@ public:
 	/*inline*/ bool					IsStormyNightLevel();
 	/*inline*/ bool					IsFinalBossLevel();
 	/*inline*/ bool					IsBungeeBlitzLevel();
+	bool							IsCrumblingRoofLevel();
 	static /*inline*/ SeedType		GetAwardSeedForLevel(int theLevel);
 	static bool						HasNormalAward(int theLevel);
 	static bool						IsSpecialSeed(SeedType theSeedType);

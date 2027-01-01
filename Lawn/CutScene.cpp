@@ -345,6 +345,12 @@ void CutScene::PreloadResources()
 		}
 	}
 
+	// The only plant on its conveyor belt that the player may not own yet.
+	if (mApp->IsCrumblingRoofLevel())
+	{
+		Plant::PreloadPlantResources(SeedType::SEED_WINTERMELON);
+	}
+
 	SeedType aBonusSeed = LawnApp::GetBonusAwardSeed(mApp->mGameMode);
 	if (aBonusSeed != SeedType::SEED_NONE)
 	{

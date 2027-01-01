@@ -124,6 +124,9 @@ public:
     void                    UpdateStormyNight();
     void                    InitLevel();
     void                    SpawnZombieWave();
+    bool                    CanOpenRoofHole(int theGridX, int theGridY);
+    void                    OpenRandomRoofHole();
+    void                    OpenRoofHole(int theGridX, int theGridY);
     void                    GraveDangerSpawnRandomGrave();
     void                    GraveDangerSpawnGraveAt(int theGridX, int theGridY);
     void                    SpawnLevelAward(int theGridX, int theGridY);

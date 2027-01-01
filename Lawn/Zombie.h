@@ -256,6 +256,9 @@ public:
     void                            UpdateYuckyFace();
     void                            GetNeighborLanes(bool& theCanGoUp, bool& theCanGoDown);
     void                            ApplyGarlic();
+    int                             GetRoofHoleLookAheadColumn();
+    bool                            IsAvoidingRoofHole();
+    bool                            UpdateRoofHole();
     void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
     void                            HitIceTrap();
     int                             GetHelmDamageIndex();

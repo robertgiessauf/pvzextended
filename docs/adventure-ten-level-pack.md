@@ -14,6 +14,10 @@ The eligibility table is not an exact wave script: [Board::PickZombieWaves](../L
 
 Adventure progression advances from level 50 to 51 and continues to 60. On a first playthrough, level 49 drops a money bag, level 50 awards Marigold, level 51 awards Melon-pult, and level 52 awards Ice Grave Buster. Levels 53–58 drop money bags because the Adventure plant roster is exhausted; level 59 drops the final note; level 60 uses the existing boss and completion rewards. The first Adventure completion and its credits now happen after level 60. Existing profiles that have already finished Adventure retain that status and encounter the new levels as they progress through a replay; the change does not automatically move them to level 51. Quick Play can select the new levels without changing Adventure progress.
 
+## 6-5: the crumbling roof
+
+Level 55 is a special level with a conveyor belt and no Glove. Every second wave a hole opens somewhere in the roof without warning and takes the pot and plant on that square with it. The holes stay for the rest of the level, up to ten. A Doom-shroom also leaves a permanent hole if zombies can still get around it, and it counts towards the ten. They are craters that never close, placed by `OpenRandomRoofHole` in [Lawn/Challenge.cpp](../Lawn/Challenge.cpp), which always leaves zombies a way around. Zombies change lanes in front of a hole, and fall in when one opens below them or when they are pushed into one (`UpdateRoofHole` in [Lawn/Zombie.cpp](../Lawn/Zombie.cpp)); ghosts float across. Zombies that jump, drive or are very large have not been tried with holes, so check them before allowing them in this level. The numbers are in [GameConstants.h](../GameConstants.h).
+
 ## Extending or testing the pack
 
 - Adjust wave counts and each zombie's level columns in [Lawn/Challenge.cpp](../Lawn/Challenge.cpp); keep rows aligned with the zombie enum and verify eligibility and wave capacity. Zero-initialized rows are intentionally unavailable.

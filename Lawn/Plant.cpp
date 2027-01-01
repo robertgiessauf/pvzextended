@@ -70,7 +70,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_MELONPULT,         nullptr, ReanimationType::REANIM_MELONPULT,     14, 300,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("MELON_PULT") },
     { SeedType::SEED_HEALINGSHROOM,     nullptr, ReanimationType::REANIM_HEALINGSHROOM, 36, 75,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("HEALING_SHROOM") },
     { SeedType::SEED_COMPOSTSHROOM,     nullptr, ReanimationType::REANIM_COMPOSTSHROOM, 7,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COMPOST_SHROOM") },
-    { SeedType::SEED_BELLADONNA,        nullptr, ReanimationType::REANIM_BELLADONNA,    13, 175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("BELLADONNA") },
+    { SeedType::SEED_BELLADONNA,        nullptr, ReanimationType::REANIM_BELLADONNA,    13, 225,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("BELLADONNA") },
     { SeedType::SEED_BAMBOOSPROUT,      nullptr, ReanimationType::REANIM_BAMBOOSPROUT,  32, 250,    750,    PlantSubClass::SUBCLASS_SHOOTER,    100,    _S("BAMBOO_SPROUT") },
     { SeedType::SEED_LUCKYCLOVER,       nullptr, ReanimationType::REANIM_LUCKYCLOVER,   18, 100,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUCKY_CLOVER") },
     { SeedType::SEED_GATLINGPEA,        nullptr, ReanimationType::REANIM_GATLINGPEA,    5,  250,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("GATLING_PEA") },
@@ -5299,7 +5299,11 @@ void Plant::DoSpecial()
         KillAllPlantsNearDoom();
 
         mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_DOOM);
-        mBoard->AddACrater(mPlantCol, mRow)->mGridItemCounter = 18000;
+        // In level 6-5 a crater stays open, so it must leave the zombies a way around.
+        if (!mApp->IsCrumblingRoofLevel() || mBoard->mChallenge->CanOpenRoofHole(mPlantCol, mRow))
+        {
+            mBoard->AddACrater(mPlantCol, mRow)->mGridItemCounter = 18000;
+        }
         mBoard->ShakeBoard(3, -4);
 
         Die();

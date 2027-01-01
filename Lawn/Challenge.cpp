@@ -36,7 +36,7 @@ int gZombieWaves[NUM_LEVELS] = {
 	10, 20, 20, 30, 20, 20, 30, 20, 30, 30,
 	10, 20, 10, 20, 20, 10, 20, 10, 20, 20,
 	10, 20, 20, 30, 20, 20, 30, 20, 30, 30,
-	20, 20, 30, 20, 30, 20, 30, 30, 30, 30,
+	20, 20, 30, 20, 20, 20, 30, 30, 30, 30,
 };
 
 ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {  
@@ -97,7 +97,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 1, 0, 1, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			1, 0, 1, 0, 0, 1, 0, 0, 0, 0,
+			1, 0, 1, 0, 1, 1, 0, 0, 0, 0,
 		}
 	},{ ZOMBIE_WALLNUTNEWSPAPER,
 		{
@@ -197,7 +197,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			1, 1, 0, 0, 0, 0, 1, 0, 0, 1,
 			0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-			0, 0, 1, 0, 1, 0, 0, 1, 0, 1,
+			0, 0, 1, 0, 0, 0, 0, 1, 0, 1,
 		}
 	},
 	{ ZOMBIE_BALLOON,
@@ -227,7 +227,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 0, 0, 1, 1, 1,
 			0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-			0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
+			0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
 		}
 	},
 	{ ZOMBIE_YETI, {0} },
@@ -248,7 +248,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 1, 1, 1, 0, 1, 0, 1, 1,
-			0, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+			0, 1, 1, 0, 0, 0, 1, 0, 1, 1,
 		}
 	},
 	{ ZOMBIE_CATAPULT,
@@ -289,7 +289,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			1, 0, 1, 0, 0, 0, 0, 0, 1, 0,
 			0, 0, 0, 0, 0, 0, 0, 1, 1, 1,
-			0, 0, 0, 0, 1, 0, 0, 1, 0, 1,
+			0, 0, 0, 0, 0, 0, 0, 1, 0, 1,
 		} },
 	{ ZOMBIE_REPEATER_PEA_HEAD, 		{
 			0, 0, 0, 0, 0, 1, 1, 0, 0, 1,
@@ -377,7 +377,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 1, 0, 0, 0, 0, 1, 0, 0, 0,
 			0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 			0, 1, 0, 0, 0, 0, 1, 0, 0, 0,
-			1, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+			1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		}
 	},
 	{ ZOMBIE_GHOST_WIZARD, {
@@ -395,7 +395,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 			0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
 			0, 1, 0, 1, 0, 0, 0, 0, 0, 0,
 			0, 1, 0, 1, 0, 0, 1, 0, 0, 0,
-			1, 0, 0, 1, 0, 1, 0, 1, 0, 0,
+			1, 0, 0, 1, 1, 1, 0, 1, 0, 0,
 		}
 	}
 };
@@ -513,6 +513,12 @@ void Challenge::InitLevel()
 		mBoard->mSeedBank->AddSeed(SEED_MELONPULT);
 		mConveyorBeltCounter = 1000;
 	}
+	if (mApp->IsCrumblingRoofLevel())
+	{
+		mBoard->mSeedBank->AddSeed(SEED_CABBAGEPULT);
+		mBoard->mSeedBank->AddSeed(SEED_KERNELPULT);
+		mBoard->mSeedBank->AddSeed(SEED_CABBAGEPULT);
+	}
 	if (mApp->mGameMode == GAMEMODE_CHALLENGE_INVISIGHOUL)
 	{
 		mBoard->mSeedBank->AddSeed(SEED_PEASHOOTER);
@@ -585,7 +591,7 @@ void Challenge::StartLevel()
 	{
 		ScaryPotterStart();
 	}
-	if (mApp->IsLittleTroubleLevel() || mApp->IsStormyNightLevel() || mApp->IsBungeeBlitzLevel() || aGameMode == GAMEMODE_CHALLENGE_INVISIGHOUL)
+	if (mApp->IsLittleTroubleLevel() || mApp->IsStormyNightLevel() || mApp->IsBungeeBlitzLevel() || mApp->IsCrumblingRoofLevel() || aGameMode == GAMEMODE_CHALLENGE_INVISIGHOUL)
 	{
 		mBoard->mZombieCountDown = 200;
 		mBoard->mZombieCountDownStart = mBoard->mZombieCountDown;
@@ -1897,6 +1903,47 @@ void Challenge::UpdateConveyorBelt()
 		aSeedPickArray[3].mItem = SEED_CHERRYBOMB;
 		aSeedPickArray[3].mWeight = 10;
 	}
+	else if (mApp->IsCrumblingRoofLevel())
+	{
+		// Only plants that are available before 6-5: every pult, Belladonna, every instant kill, and two plants against the ghosts.
+		aSeedPickCount = 18;
+		aSeedPickArray[0].mItem = SEED_FLOWERPOT;
+		aSeedPickArray[0].mWeight = 50;
+		aSeedPickArray[1].mItem = SEED_CABBAGEPULT;
+		aSeedPickArray[1].mWeight = 15;
+		aSeedPickArray[2].mItem = SEED_PUFFPULT;
+		aSeedPickArray[2].mWeight = 10;
+		aSeedPickArray[3].mItem = SEED_KERNELPULT;
+		aSeedPickArray[3].mWeight = 10;
+		aSeedPickArray[4].mItem = SEED_MELONPULT;
+		aSeedPickArray[4].mWeight = 12;
+		aSeedPickArray[5].mItem = SEED_WINTERMELON;
+		aSeedPickArray[5].mWeight = 6;
+		aSeedPickArray[6].mItem = SEED_COCONUTPULT;
+		aSeedPickArray[6].mWeight = 12;
+		aSeedPickArray[7].mItem = SEED_GARLICPULT;
+		aSeedPickArray[7].mWeight = 8;
+		aSeedPickArray[8].mItem = SEED_BELLADONNA;
+		aSeedPickArray[8].mWeight = 10;
+		aSeedPickArray[9].mItem = SEED_CHERRYBOMB;
+		aSeedPickArray[9].mWeight = 4;
+		aSeedPickArray[10].mItem = SEED_SQUASH;
+		aSeedPickArray[10].mWeight = 4;
+		aSeedPickArray[11].mItem = SEED_JALAPENO;
+		aSeedPickArray[11].mWeight = 4;
+		aSeedPickArray[12].mItem = SEED_POTATOMINE;
+		aSeedPickArray[12].mWeight = 4;
+		aSeedPickArray[13].mItem = SEED_DOOMSHROOM;
+		aSeedPickArray[13].mWeight = 2;
+		aSeedPickArray[14].mItem = SEED_CHOMPER;
+		aSeedPickArray[14].mWeight = 5;
+		aSeedPickArray[15].mItem = SEED_EXPLODE_NUT;
+		aSeedPickArray[15].mWeight = 4;
+		aSeedPickArray[16].mItem = SEED_PLANTERNNUT;
+		aSeedPickArray[16].mWeight = 12;
+		aSeedPickArray[17].mItem = SEED_LUMINOUSSHROOM;
+		aSeedPickArray[17].mWeight = 3;
+	}
 	else if (mApp->mGameMode == GAMEMODE_CHALLENGE_PORTAL_COMBAT)
 	{
 		aSeedPickCount = 6;
@@ -1957,6 +2004,24 @@ void Challenge::UpdateConveyorBelt()
 		if (aSeedType == SEED_GRAVEBUSTER)
 		{
 			if (mBoard->GetGraveStonesCount() <= aTotalCount)
+			{
+				aSeedPick.mWeight = 0;
+				continue;
+			}
+		}
+		else if (aSeedType == SEED_WINTERMELON)
+		{
+			// It can only be planted on a Melon-pult.
+			if (mBoard->CountPlantByType(SEED_MELONPULT) <= aCountInBank)
+			{
+				aSeedPick.mWeight = 0;
+				continue;
+			}
+		}
+		else if (aSeedType == SEED_LUMINOUSSHROOM)
+		{
+			// One at a time: it is saved for the ghosts, and several of them would clog the belt.
+			if (aCountInBank > 0)
 			{
 				aSeedPick.mWeight = 0;
 				continue;
@@ -3102,6 +3167,99 @@ void Challenge::SpawnZombieWave()
 	{
 		mBoard->DisplayAdvice("[ADVICE_BUNGEES_INCOMING]", MESSAGE_STYLE_HINT_FAST, ADVICE_NONE);
 	}
+	if (mApp->IsCrumblingRoofLevel() && mBoard->mCurrentWave > 0 && mBoard->mCurrentWave % ROOF_HOLE_WAVE_INTERVAL == 0)
+	{
+		OpenRandomRoofHole();
+	}
+}
+
+// Zombies walk around a hole from the square in front of it. They must always find a lane next to theirs in which
+// both that square and the one beside the hole are intact.
+bool Challenge::CanOpenRoofHole(int theGridX, int theGridY)
+{
+	auto aIsHole = [&](int x, int y) { return (x == theGridX && y == theGridY) || mBoard->IsRoofHoleAt(x, y); };
+
+	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	{
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		{
+			if (!aIsHole(x, y) || aIsHole(x + 1, y))
+				continue;
+
+			bool aCanGoUp = mBoard->RowCanHaveZombies(y - 1) && !aIsHole(x, y - 1) && !aIsHole(x + 1, y - 1);
+			bool aCanGoDown = mBoard->RowCanHaveZombies(y + 1) && !aIsHole(x, y + 1) && !aIsHole(x + 1, y + 1);
+			if (!aCanGoUp && !aCanGoDown)
+				return false;
+		}
+	}
+	return true;
+}
+
+void Challenge::OpenRandomRoofHole()
+{
+	int aHoleCount = 0;
+	int aPickCount = 0;
+	TodWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	{
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		{
+			if (mBoard->IsRoofHoleAt(x, y))
+			{
+				aHoleCount++;
+			}
+		}
+	}
+	if (aHoleCount >= ROOF_HOLE_MAX)
+		return;
+
+	int aMinColumn = aHoleCount < ROOF_HOLE_FRONT_COUNT ? ROOF_HOLE_FRONT_MIN_COLUMN : ROOF_HOLE_MIN_COLUMN;
+	for (int x = aMinColumn; x <= ROOF_HOLE_MAX_COLUMN; x++)
+	{
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		{
+			if (!mBoard->RowCanHaveZombies(y) || mBoard->IsRoofHoleAt(x, y) || !CanOpenRoofHole(x, y))
+				continue;
+
+			// A hole under a plant or pot is twice as likely as one in the empty roof.
+			aPicks[aPickCount].mX = x;
+			aPicks[aPickCount].mY = y;
+			aPicks[aPickCount].mWeight = mBoard->GetTopPlantAt(x, y, TOPPLANT_ANY) ? 2 : 1;
+			aPickCount++;
+		}
+	}
+	if (aPickCount == 0)
+		return;
+
+	TodWeightedGridArray* aPick = TodPickFromWeightedGridArray(aPicks, aPickCount);
+	OpenRoofHole(aPick->mX, aPick->mY);
+	if (aHoleCount == 0)
+	{
+		mBoard->DisplayAdvice("[ADVICE_ROOF_CRUMBLING]", MESSAGE_STYLE_HINT_FAST, ADVICE_NONE);
+	}
+}
+
+// Everything on the square is lost with it. Zombies notice the hole by themselves, see Zombie::UpdateRoofHole().
+void Challenge::OpenRoofHole(int theGridX, int theGridY)
+{
+	Plant* aPlant = nullptr;
+	while (mBoard->IteratePlants(aPlant))
+	{
+		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround())
+		{
+			aPlant->Die();
+		}
+	}
+
+	// Without a counter the crater would be drawn as one that is about to close.
+	mBoard->AddACrater(theGridX, theGridY)->mGridItemCounter = 18000;
+
+	float aPosX = mBoard->GridToPixelX(theGridX, theGridY) + 40.0f;
+	float aPosY = mBoard->GridToPixelY(theGridX, theGridY) + 60.0f;
+	mApp->AddTodParticle(aPosX, aPosY, Board::MakeRenderOrder(RENDER_LAYER_PARTICLE, theGridY, 0), PARTICLE_DUST_SQUASH);
+	mApp->PlayFoley(FOLEY_THUMP);
+	mApp->PlayFoley(FOLEY_CERAMIC);
+	mBoard->ShakeBoard(3, -4);
 }
 
 void Challenge::DrawStormFlash(Graphics* g, int theTime, int theMaxAmount)

@@ -80,6 +80,21 @@ const int           COMPOST_RANGE_SQUARES = 2;
 // 70 is just enough for a zombie that eats a Wall-nut on the next square.
 const int           BAMBOO_POKE_DAMAGE = 40;
 const int           BAMBOO_POKE_REACH = 70;
+// Level 6-5, where holes open in the roof for good: one every few waves, up to a maximum. The first few stay in the front
+// half of the roof, and the columns left of ROOF_HOLE_MIN_COLUMN are always safe.
+const int           CRUMBLING_ROOF_LEVEL = 55;
+const int           ROOF_HOLE_WAVE_INTERVAL = 2;
+const int           ROOF_HOLE_MAX = 10;
+const int           ROOF_HOLE_FRONT_COUNT = 4;
+const int           ROOF_HOLE_FRONT_MIN_COLUMN = 4;
+const int           ROOF_HOLE_MIN_COLUMN = 2;
+const int           ROOF_HOLE_MAX_COLUMN = 7;
+// How far ahead of its middle a zombie looks for a hole to walk around, and how much of the square's edge still carries
+// it (pixels, a square is 80 wide). A zombie falls faster every tick, and is gone once it has fallen ROOF_HOLE_DEPTH.
+const float         ROOF_HOLE_LOOK_AHEAD = 60.0f;
+const float         ROOF_HOLE_EDGE = 12.0f;
+const float         ROOF_HOLE_FALL_GRAVITY = 0.05f;
+const float         ROOF_HOLE_DEPTH = 130.0f;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;
