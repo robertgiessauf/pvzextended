@@ -25,13 +25,14 @@ async function screenshot(html, width, height, out, seconds = 40) {
   }
 }
 function decode(b) {
-  let p = 8, w, h, type, depth; const idat = [];
+  let p = 8, w, h, type, depth, palette, alpha = Buffer.alloc(0); const idat = [];
   while (p < b.length) {
     const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8), d = b.slice(p + 8, p + 8 + n); p += n + 12;
-    if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); depth = d[8]; type = d[9]; if (depth !== 8 || (type !== 6 && type !== 2) || d[12]) throw new Error('unsupported PNG'); }
+    if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); depth = d[8]; type = d[9]; if (depth !== 8 || ![2, 3, 6].includes(type) || d[12]) throw new Error('unsupported PNG'); }
+    else if (t === 'PLTE') palette = d; else if (t === 'tRNS') alpha = d;
     else if (t === 'IDAT') idat.push(d);
   }
-  const s = zlib.inflateSync(Buffer.concat(idat)), c = type === 6 ? 4 : 3, row = w * c, px = Buffer.alloc(w * h * 4), cur = Buffer.alloc(row), prev = Buffer.alloc(row);
+  const s = zlib.inflateSync(Buffer.concat(idat)), c = type === 6 ? 4 : type === 3 ? 1 : 3, row = w * c, px = Buffer.alloc(w * h * 4), cur = Buffer.alloc(row), prev = Buffer.alloc(row);
   for (let y = 0, q = 0; y < h; y++) {
     const f = s[q++];
     for (let x = 0; x < row; x++) {
@@ -40,7 +41,8 @@ function decode(b) {
       else if (f === 4) { const k = a + u - e, pa = Math.abs(k - a), pb = Math.abs(k - u), pc = Math.abs(k - e); v += pa <= pb && pa <= pc ? a : pb <= pc ? u : e; }
       cur[x] = v;
     }
-    for (let x = 0; x < w; x++) { for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = cur[x * c + k]; px[(y * w + x) * 4 + 3] = c === 4 ? cur[x * c + 3] : 255; }
+    if (type === 3) for (let x = 0; x < w; x++) { const n = cur[x], o = (y * w + x) * 4; palette.copy(px, o, n * 3, n * 3 + 3); px[o + 3] = n < alpha.length ? alpha[n] : 255; }
+    else for (let x = 0; x < w; x++) { for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = cur[x * c + k]; px[(y * w + x) * 4 + 3] = c === 4 ? cur[x * c + 3] : 255; }
     cur.copy(prev);
   }
   return { w, h, px };

@@ -506,6 +506,12 @@ Melon-pult
 [MELON_PULT_TOOLTIP]
 Does heavy damage to groups of zombies
 
+[HEALING_SHROOM]
+Healing-shroom
+
+[HEALING_SHROOM_TOOLTIP]
+Fully heals all plants on the screen
+
 [COMPOST_SHROOM]
 Compost-shroom
 
@@ -517,6 +523,12 @@ Belladonna
 
 [BELLADONNA_TOOLTIP]
 Lobs berries that poison zombies right through their armor
+
+[BAMBOO_SPROUT]
+Bamboo Sprout
+
+[BAMBOO_SPROUT_TOOLTIP]
+Pokes zombies in front of and behind it and ducks to spike those that walk over it
 
 [LUCKY_CLOVER]
 Lucky Clover
@@ -646,6 +658,9 @@ Torchwood-Head Zombie
 
 [GHOST_WIZARD]
 Ghost Wizard
+
+[FLASH_ZOMBIE]
+Flash Zombie
 
 [SCREEN_DOOR_ZOMBIE]
 Screen Door Zombie
@@ -1270,6 +1285,18 @@ Melon-pults do heavy damage to groups of zombies.
 {FLAVOR}There's no false modesty with Melon-pult. "Sun-for-damage, I deliver the biggest punch on 
 the lawn," he says. "I'm not bragging. Run the numbers. You'll see."
 
+[HEALING_SHROOM_DESCRIPTION_HEADER]
+Healing-shrooms restore every plant on the screen to full health.
+
+[HEALING_SHROOM_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Healing:{STAT} complete, pumpkins included
+{KEYWORD}Range:{STAT} all plants on the screen
+{KEYWORD}Usage:{STAT} single use, instant
+{NOCTURNAL}Sleeps during the day
+{SHORTLINE}
+{FLAVOR}Healing-shroom carries a bandage for every occasion. Most of them are for paper cuts. "You'd be amazed how many leaves you can cut on a leaf," she says. She gives everything she has to her patients, every single time, and then someone has to plant a new one.
+
 [COMPOST_SHROOM_DESCRIPTION_HEADER]
 Compost-shrooms turn every zombie that dies nearby into a little sun.
 
@@ -1294,6 +1321,19 @@ Belladonnas lob berries that poison zombies right through their armor.
 {KEYWORD}Weakness:{STAT} can't poison machines
 {SHORTLINE}
 {FLAVOR}Belladonna never raises her voice and never forgets a birthday. "Do try the berries," she says, and her eyes get even bigger. So far nobody has asked for the recipe.
+
+[BAMBOO_SPROUT_DESCRIPTION_HEADER]
+Bamboo Sprouts poke zombies with a spear and duck when zombies step on them.
+
+[BAMBOO_SPROUT_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Damage:{STAT} normal
+{KEYWORD}Range:{STAT} one square ahead or behind, one side at a time
+{KEYWORD}Special:{STAT} ducks under zombies, spikes them and pops tires
+{KEYWORD}Special:{STAT} can't be eaten by zombies
+{KEYWORD}Weakness:{STAT} doesn't poke while it ducks
+{SHORTLINE}
+{FLAVOR}Bamboo Sprout grows three feet a day and has to buy new trousers every evening. "Stand tall," his mother always told him. "Unless there's a foot coming."
 
 [LUCKY_CLOVER_DESCRIPTION_HEADER]
 Lucky Clovers recharge all your other seed packets at once.
@@ -1533,6 +1573,18 @@ He raises ghosts from the zombies that fall near him.
 {KEYWORD}Weakness:{STAT} burned, exploded or eaten zombies leave nothing to raise
 {SHORTLINE}
 {FLAVOR}Ghost Wizard sees no conflict of interest in being dead himself. "It's called experience," he says.
+
+[FLASH_ZOMBIE_DESCRIPTION_HEADER]
+He runs fast, and every so often he runs a great deal faster.
+
+[FLASH_ZOMBIE_DESCRIPTION]
+{SHORTLINE}
+{KEYWORD}Toughness:{STAT} low {340}
+{KEYWORD}Speed:{STAT} fast
+{KEYWORD}Special:{STAT} flashes two squares ahead every 2 to 4 seconds
+{KEYWORD}Weakness:{STAT} the first plant in his way stops the flash
+{SHORTLINE}
+{FLAVOR}Flash Zombie has won every race he ever entered. Eating the other runners helped.
 
 [SCREEN_DOOR_ZOMBIE_DESCRIPTION_HEADER]
 His screen door is an effective shield.

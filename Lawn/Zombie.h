@@ -124,6 +124,7 @@ public:
     int                             mGustCounter;                               // ticks until a Gust Gourd can push it again
     int                             mPoisonCounter;                             // ticks of Belladonna poison left
     bool                            mTriedCompost;                              // has died, so no Compost-shroom can use it anymore
+    float                           mDashDistance;                              // pixels left of a Flash Zombie's dash
     bool                            mMindControlled;                            
     bool                            mBlowingAway;                               
     bool                            mHasHead;                                   
@@ -402,6 +403,9 @@ public:
     bool                            ZombiquariumFindClosestBrain();
     void                            UpdateZombieGatlingHead();
     void                            UpdateZombieSquashHead();
+    void                            UpdateZombieFlash();
+    void                            DropFlashTrail();
+    bool                            HasPreyAhead();
     bool                            IsTanglekelpTarget();
     bool                            HasYuckyFaceImage();
     bool                            IsTangleKelpTarget();

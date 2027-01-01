@@ -45,6 +45,7 @@ Other
 	m = Dancer summon
 	h = Bucket summon
 	W = Ghost Wizard summon
+	f = Flash Zombie summon
 	T = Torchwood-head summon
 	D = Digger summon
 	p = Pole summon

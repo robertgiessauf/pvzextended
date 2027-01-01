@@ -26,7 +26,9 @@ grep -rnE 'SEED_COCONUTPULT\b|REANIM_COCONUTPULT\b' --include=*.cpp --include=*.
 |---|---|
 | catapult | `SEED_COCONUTPULT`, `SEED_GARLICPULT` (two kinds of throw) |
 | straight shooter | `SEED_PLASMAPEA` |
-| mushroom | `SEED_VOLTSHROOM` (attacks without a projectile), `SEED_LUMINOUSSHROOM` (instant use) |
+| short-range fighter without a projectile, both directions, with a second mode | `SEED_BAMBOOSPROUT` (`StartBambooPoke`, `UpdateBambooSprout`) |
+| plant that zombies can't eat | `SEED_BAMBOOSPROUT` (`Zombie::CanTargetPlant`, which also has to protect the pot or lily pad below) |
+| mushroom | `SEED_VOLTSHROOM` (attacks without a projectile), `SEED_LUMINOUSSHROOM` (instant use), `SEED_HEALINGSHROOM` (instant use with its own animation, acts on all plants) |
 | mine | `SEED_BUTTERMINE` |
 | support plant acting on neighbours | `SEED_HEALINGALOE`, `SEED_ESPRESSOBUSH` |
 | nut | `SEED_DEFLECTORNUT`, `SEED_PLANTERNNUT` |
@@ -54,7 +56,7 @@ Go through **every** hit and decide whether the new plant needs it too. Commit `
    does not match. Entry N belongs to the Nth special plant. Avoid levels already listed and those that drop a note
    (9, 19, 29, 39, 59) and the final level 60. x-3, x-6 and x-8 are taken in every area, so another plant needs a new spot.
    **Normal plants**: up to level 48 the plant follows from the level number. Later ones need an entry in `LATE_PLANT_LEVELS`, in enum order.
-   Still free: 50, 53, 55, 56, 58. Those levels drop a money bag until then.
+   Still free: 53, 56, 58. Those levels drop a money bag until then.
 6. **`Debug/properties/LawnStrings.txt`**: `[X]`, `[X_TOOLTIP]`, `[X_DESCRIPTION_HEADER]`, `[X_DESCRIPTION]`, where X is the string
    name from `gPlantDefs`. Copy the format of `[COCONUT_PULT]`. A missing entry shows as `<Missing X>` in the game.
    The description must match the real numbers, and it ends with a humorous `{FLAVOR}` text.

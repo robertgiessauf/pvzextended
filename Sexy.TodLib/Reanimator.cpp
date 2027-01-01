@@ -199,7 +199,12 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = {
 	{ ReanimationType::REANIM_BELLADONNA_BURST,                    "reanim\\BelladonnaBurst.reanim",                   0 },
 	{ ReanimationType::REANIM_POISON_BUBBLES,                      "reanim\\PoisonBubbles.reanim",                     0 },
 	{ ReanimationType::REANIM_LUCKYCLOVER,                         "reanim\\LuckyClover.reanim",                       0 },
-	{ ReanimationType::REANIM_CLOVER_BURST,                        "reanim\\CloverBurst.reanim",                       0 }
+	{ ReanimationType::REANIM_CLOVER_BURST,                        "reanim\\CloverBurst.reanim",                       0 },
+	{ ReanimationType::REANIM_BAMBOOSPROUT,                        "reanim\\BambooSprout.reanim",                      0 },
+	{ ReanimationType::REANIM_HEALINGSHROOM,                       "reanim\\HealingShroom.reanim",                     0 },
+	{ ReanimationType::REANIM_HEALING_WAVE,                        "reanim\\HealingWave.reanim",                       0 },
+	{ ReanimationType::REANIM_FLASH_ZOMBIE,                        "reanim\\FlashZombie.reanim",                       0 },
+	{ ReanimationType::REANIM_FLASH_TRAIL,                         "reanim\\FlashTrail.reanim",                        0 }
 };
 
 ReanimatorTransform::ReanimatorTransform() :

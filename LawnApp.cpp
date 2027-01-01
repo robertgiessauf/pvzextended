@@ -2584,8 +2584,8 @@ bool LawnApp::CanStartBonusLevel(GameMode theGameMode)
 		(HasFinishedAdventure() || mPlayerInfo->mLevel > aLevelsRequired));
 }
 
-// After 5-8 a normal plant is awarded only after these levels (51 is 6-1). They follow the Melon-pult in SeedType order.
-static const int LATE_PLANT_LEVELS[] = { 51, 52, 57 };
+// After 5-8 a normal plant is awarded only after these levels (50 is 5-10). They follow the Melon-pult in SeedType order.
+static const int LATE_PLANT_LEVELS[] = { 50, 51, 52, 55, 57 };
 static_assert((int)LENGTH(LATE_PLANT_LEVELS) == (int)LAST_ADVENTURE_SEED - (int)SeedType::SEED_MELONPULT, "Every normal plant needs a level that awards it");
 
 static int GetAdventurePlantIndexForLevel(int theLevel)

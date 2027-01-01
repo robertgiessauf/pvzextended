@@ -919,7 +919,8 @@ Zombie* SeedChooserScreen::ZombieHitTest(int x, int y)
 					aZombie->mZombieType != ZombieType::ZOMBIE_EXPLODONUT_HEAD &&
 					aZombie->mZombieType != ZombieType::ZOMBIE_FIREPEA_HEAD &&
 					aZombie->mZombieType != ZombieType::ZOMBIE_TORCHWOOD_HEAD &&
-					aZombie->mZombieType != ZombieType::ZOMBIE_GHOST_WIZARD))
+					aZombie->mZombieType != ZombieType::ZOMBIE_GHOST_WIZARD &&
+					aZombie->mZombieType != ZombieType::ZOMBIE_FLASH))
 				continue;
 
 			if (aZombie->GetZombieRect().Contains(x - mBoard->mX, y - mBoard->mY))

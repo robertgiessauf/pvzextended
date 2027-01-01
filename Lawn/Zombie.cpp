@@ -62,7 +62,8 @@ ZombieDefinition gZombieDefs[NUM_ZOMBIE_TYPES] = {
     { ZOMBIE_EXPLODONUT_HEAD,     REANIM_ZOMBIE,            4,      10,         5,      1200,   _S("EXPLODONUT_HEAD_ZOMBIE" )},
     { ZOMBIE_FIREPEA_HEAD,        REANIM_ZOMBIE,            3,      14,         5,      1500,   _S("FIREPEA_HEAD_ZOMBIE" )},
     { ZOMBIE_TORCHWOOD_HEAD,      REANIM_ZOMBIE,            2,      22,         5,      4000,   _S("TORCHWOOD_HEAD_ZOMBIE" )},
-    { ZOMBIE_GHOST_WIZARD,         REANIM_ZOMBIE,            5,      37,         5,      1000,   _S("GHOST_WIZARD" )}
+    { ZOMBIE_GHOST_WIZARD,         REANIM_ZOMBIE,            5,      37,         5,      1000,   _S("GHOST_WIZARD" )},
+    { ZOMBIE_FLASH,               REANIM_FLASH_ZOMBIE,      3,      24,         5,      2000,   _S("FLASH_ZOMBIE" )}
 };
 
 static ZombieType gBossZombieList[] = {  
@@ -119,6 +120,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mGustCounter = 0;
     mPoisonCounter = 0;
     mTriedCompost = false;
+    mDashDistance = 0.0f;
     mMindControlled = false;
     mBlowingAway = false;
     mHasHead = true;
@@ -315,6 +317,14 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
         ReanimShowPrefix("anim_hair", RENDER_GROUP_HIDDEN);
         mHelmType = HelmType::HELMTYPE_FOOTBALL;
         mHelmHealth = 1400;
+        mAnimTicksPerFrame = 6;
+        mVariant = false;
+        break;
+
+    case ZombieType::ZOMBIE_FLASH:
+        mZombieRect = Rect(50, 0, 57, 115);
+        mBodyHealth = 500;
+        mPhaseCounter = RandRangeInt(FLASH_ZOMBIE_INTERVAL_MIN, FLASH_ZOMBIE_INTERVAL_MAX);
         mAnimTicksPerFrame = 6;
         mVariant = false;
         break;
@@ -1413,7 +1423,7 @@ void Zombie::PickRandomSpeed()
         mVelX = 2.0f;
     }
     else if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT || 
-        mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_SNORKEL || mZombieType == ZombieType::ZOMBIE_JACK_IN_THE_BOX)
+        mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH || mZombieType == ZombieType::ZOMBIE_SNORKEL || mZombieType == ZombieType::ZOMBIE_JACK_IN_THE_BOX)
     {
         mVelX = RandRangeFloat(0.66f, 0.68f);
     }
@@ -1771,7 +1781,8 @@ Plant* Zombie::FindCatapultTarget()
     Plant* aPlant = nullptr;
     while (mBoard->IteratePlants(aPlant))
     {
-        if (aPlant->mRow == mRow && mX >= aPlant->mX + 100 && !aPlant->NotOnGround() && !aPlant->IsSpiky())
+        if (aPlant->mRow == mRow && mX >= aPlant->mX + 100 && !aPlant->NotOnGround() &&
+            (!aPlant->IsSpiky() || aPlant->mSeedType == SeedType::SEED_BAMBOOSPROUT))
         {
             if (aTarget == nullptr || aPlant->mPlantCol < aTarget->mPlantCol)
             {
@@ -2804,7 +2815,7 @@ void Zombie::UpdateZombieSquashHead()
                     if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) && aZombie->EffectedByDamage(13U))
                     {
                         Rect aZombieRect = aZombie->GetZombieRect();
-                        if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL ? -20 : 0))
+                        if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || aZombie->mZombieType == ZombieType::ZOMBIE_FLASH ? -20 : 0))
                         {
                             aZombie->TakeDamage(1800, 18U);
                         }
@@ -2862,6 +2873,89 @@ void Zombie::BobsledCrash()
             aFollowerReanim->mAnimTime = RandRangeFloat(0.0f, 1.0f);
             aFollowerReanim->mAnimRate = aLeaderReanim->mAnimRate;
         }
+    }
+}
+
+bool Zombie::HasPreyAhead()
+{
+    return FindZombieTarget() || (!mMindControlled && FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW));
+}
+
+// One piece of the blur behind a dashing Flash Zombie. The pieces overlap, and each fades on its own.
+void Zombie::DropFlashTrail()
+{
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim == nullptr)
+        return;
+
+    // The blur is taller than a lane, so it is drawn one row further back. Otherwise it would cover the legs of the zombies above.
+    int aRenderOrder = mRenderOrder - (int)RenderLayer::RENDER_LAYER_ROW_OFFSET - 1;
+    Reanimation* aTrailReanim = mApp->AddReanimation(0.0f, 0.0f, aRenderOrder, ReanimationType::REANIM_FLASH_TRAIL);
+    aTrailReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+    aTrailReanim->mAnimRate = 50.0f;
+    // Drawn in the same space as the zombie, so it takes over its size and direction.
+    aTrailReanim->mOverlayMatrix = aBodyReanim->mOverlayMatrix;
+    aTrailReanim->mOverlayMatrix.m02 += mPosX;
+    aTrailReanim->mOverlayMatrix.m12 += mPosY;
+}
+
+// Every few seconds it dashes two squares ahead, or as far as the first thing it can eat.
+void Zombie::UpdateZombieFlash()
+{
+    bool aCanDash = mHasHead && !mIsEating && !mYuckyFace && mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL;
+
+    if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+    {
+        bool aIsBeingPushed = mGustCounter > GUST_INTERVAL - GUST_PUSH_TIME;
+        if (mPhaseCounter > 0 || !aCanDash || aIsBeingPushed || HasPreyAhead())
+            return;
+
+        mZombiePhase = ZombiePhase::PHASE_FLASH_DASHING;
+        mDashDistance = FLASH_ZOMBIE_DASH_DISTANCE;
+        PlayZombieReanim("anim_flash", ReanimLoopType::REANIM_LOOP, 5, 90.0f);
+        mApp->PlayFoley(FoleyType::FOLEY_SWING);
+        DropFlashTrail();
+    }
+
+    if (mZombiePhase != ZombiePhase::PHASE_FLASH_DASHING)
+        return;
+
+    float aDistance = FLASH_ZOMBIE_DASH_SPEED;
+    if (IsMovingAtChilledSpeed())
+    {
+        aDistance *= CHILLED_SPEED_FACTOR;
+    }
+
+    // In small steps, so that it stops right in front of a plant.
+    while (aDistance > 0.0f && mDashDistance > 0.0f && aCanDash)
+    {
+        float aStep = min(min(aDistance, mDashDistance), 4.0f);
+        float aOldGroundY = GetPosYBasedOnRow(mRow);
+        int aOldTrailPieces = (int)(mDashDistance / FLASH_ZOMBIE_TRAIL_SPACING);
+
+        aDistance -= aStep;
+        mDashDistance -= aStep;
+        mPosX += IsWalkingBackwards() ? aStep : -aStep;
+        mX = (int)mPosX;
+        // The slope of the roof is too steep for UpdateZombiePosition() to follow at this speed.
+        mPosY += GetPosYBasedOnRow(mRow) - aOldGroundY;
+
+        if ((int)(mDashDistance / FLASH_ZOMBIE_TRAIL_SPACING) != aOldTrailPieces)
+        {
+            DropFlashTrail();
+        }
+        if (HasPreyAhead())
+        {
+            mDashDistance = 0.0f;
+        }
+    }
+
+    if (mDashDistance <= 0.0f || !aCanDash)
+    {
+        mDashDistance = 0.0f;
+        mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
+        mPhaseCounter = RandRangeInt(FLASH_ZOMBIE_INTERVAL_MIN, FLASH_ZOMBIE_INTERVAL_MAX);
+        StartWalkAnim(10);
     }
 }
 
@@ -3759,6 +3853,10 @@ void Zombie::DropHead(unsigned int theDamageFlags)
         {
             aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEFOOTBALLHEAD);
         }
+        else if (mZombieType == ZombieType::ZOMBIE_FLASH)
+        {
+            aParticle->OverrideImage(nullptr, IMAGE_REANIM_FLASHZOMBIE_LOSTHEAD);
+        }
         else if (mZombieType == ZombieType::ZOMBIE_POLEVAULTER)
         {
             aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEPOLEVAULTERHEAD);
@@ -3848,6 +3946,10 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
         ReanimShowPrefix("Zombie_football_leftarm_lower", RENDER_GROUP_HIDDEN);
         ReanimShowPrefix("Zombie_football_leftarm_hand", RENDER_GROUP_HIDDEN);
         break;
+    case ZombieType::ZOMBIE_FLASH:
+        ReanimShowTrack("flash_fararm_lower", RENDER_GROUP_HIDDEN);
+        ReanimShowTrack("flash_fararm_hand", RENDER_GROUP_HIDDEN);
+        break;
     case ZombieType::ZOMBIE_NEWSPAPER:
     case ZombieType::ZOMBIE_EXPLOSIVE_NEWSPAPER:
         ReanimShowTrack("Zombie_paper_hands", RENDER_GROUP_HIDDEN);
@@ -3891,6 +3993,10 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
         case ZombieType::ZOMBIE_FOOTBALL:
             GetTrackPosition("Zombie_football_leftarm_hand", aPosX, aPosY);
             aBodyReanim->SetImageOverride("Zombie_football_leftarm_upper", IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_UPPER2);
+            break;
+        case ZombieType::ZOMBIE_FLASH:
+            GetTrackPosition("flash_fararm_hand", aPosX, aPosY);
+            aBodyReanim->SetImageOverride("flash_fararm_upper", IMAGE_REANIM_FLASHZOMBIE_ARM_FAR_UPPER2);
             break;
         case ZombieType::ZOMBIE_NEWSPAPER:
         case ZombieType::ZOMBIE_EXPLOSIVE_NEWSPAPER:
@@ -3997,6 +4103,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
             {
             case ZombieType::ZOMBIE_FOOTBALL:
                 aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_HAND);
+                break;
+            case ZombieType::ZOMBIE_FLASH:
+                aParticle->OverrideImage(nullptr, IMAGE_REANIM_FLASHZOMBIE_HAND_FAR);
                 break;
             case ZombieType::ZOMBIE_NEWSPAPER:
                 aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_PAPER_LEFTARM_LOWER);
@@ -4138,6 +4247,7 @@ bool Zombie::ZombieNotWalking()
         mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN || 
         mZombiePhase == ZombiePhase::PHASE_IMP_LANDING ||
         mZombiePhase == ZombiePhase::PHASE_LADDER_PLACING || 
+        mZombiePhase == ZombiePhase::PHASE_FLASH_DASHING ||
         mZombieHeight == ZombieHeight::HEIGHT_IN_TO_CHIMNEY ||
         mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED || 
         mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM ||
@@ -4314,7 +4424,7 @@ void Zombie::UpdateZombieWalking()
             mPosX -= aSpeed;
         }
 
-        if (mZombieType == ZombieType::ZOMBIE_FOOTBALL && mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
+        if ((mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH) && mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
         {
             if (aBodyReanim->ShouldTriggerTimedEvent(0.03f))
             {
@@ -4715,6 +4825,10 @@ void Zombie::UpdateActions()
     {
         UpdateZombieSquashHead();
     }
+    if (mZombieType == ZombieType::ZOMBIE_FLASH)
+    {
+        UpdateZombieFlash();
+    }
 }
 
 void Zombie::CheckForBoardEdge()
@@ -4730,7 +4844,7 @@ void Zombie::CheckForBoardEdge()
     {
         aEdgeX = -150;
     }
-    else if (mZombieType == ZombieType::ZOMBIE_CATAPULT || mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
+    else if (mZombieType == ZombieType::ZOMBIE_CATAPULT || mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
     {
         aEdgeX = -175;
     }
@@ -5679,7 +5793,7 @@ void Zombie::UpdateReanim()
             anOffsetY += RandRangeFloat(-1.0f, 1.0f);
         }
     }
-    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL && mScaleZombie < 1.0f)
+    if ((mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH) && mScaleZombie < 1.0f)
     {
         anOffsetY += 20.0f - mScaleZombie * 20.0f;
     }
@@ -6362,6 +6476,7 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
     switch (mZombieType)
     {
     case ZombieType::ZOMBIE_FOOTBALL:
+    case ZombieType::ZOMBIE_FLASH:
         theDrawPos.mImageOffsetY -= 16.0f;
         break;
     case ZombieType::ZOMBIE_YETI:
@@ -6747,6 +6862,19 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
         return (thePlant->mSeedType == SeedType::SEED_POTATOMINE || thePlant->mSeedType == SeedType::SEED_BUTTERMINE) && thePlant->mState == PlantState::STATE_NOTREADY;
     }
 
+    if (thePlant->mSeedType == SeedType::SEED_FLOWERPOT || thePlant->mSeedType == SeedType::SEED_LILYPAD)
+    {
+        // Whoever can't get at a Bamboo Sprout can't get at what it stands on either.
+        Plant* aNormalPlant = mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+        if (aNormalPlant && aNormalPlant->mSeedType == SeedType::SEED_BAMBOOSPROUT)
+            return false;
+    }
+
+    if (thePlant->mSeedType == SeedType::SEED_BAMBOOSPROUT)
+    {
+        return mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR;
+    }
+
     if (thePlant->IsSpiky())
     {
         return 
@@ -6764,7 +6892,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
         {
             return false;
         }
-        if (thePlant->mSeedType == SeedType::SEED_DOOMSHROOM || thePlant->mSeedType == SeedType::SEED_ICESHROOM || thePlant->mSeedType == SeedType::SEED_LUMINOUSSHROOM)
+        if (thePlant->mSeedType == SeedType::SEED_DOOMSHROOM || thePlant->mSeedType == SeedType::SEED_ICESHROOM || thePlant->mSeedType == SeedType::SEED_LUMINOUSSHROOM ||
+            thePlant->mSeedType == SeedType::SEED_HEALINGSHROOM)
         {
             return thePlant->mIsAsleep;
         }
@@ -6864,14 +6993,24 @@ Zombie* Zombie::FindZombieTarget()
 
 void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackType)
 {
+    // Vehicles spare a Bamboo Sprout and what it stands on, but Dr. Zomboss's giant balls crush both.
+    Plant* aNormalPlant = mBoard->GetTopPlantAt(theX, theY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    bool aHasBambooSprout = aNormalPlant && aNormalPlant->mSeedType == SeedType::SEED_BAMBOOSPROUT;
+
     Plant* aPlant = nullptr;
     while (mBoard->IteratePlants(aPlant))
     {
         if (aPlant->mRow == theY && aPlant->mPlantCol == theX)
         {
-            if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
+            if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
             {
-                continue;
+                bool aIsSpared = aHasBambooSprout ?
+                    mZombieType != ZombieType::ZOMBIE_BOSS && aPlant->mSeedType != SeedType::SEED_PUMPKINSHELL :
+                    aPlant->IsSpiky();
+                if (aIsSpared)
+                {
+                    continue;
+                }
             }
 
             if (aPlant->mSeedType != SeedType::SEED_SPIKEROCK)
@@ -7242,6 +7381,7 @@ bool Zombie::CanChew()
         mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL || 
         mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING || 
         mZombiePhase == ZombiePhase::PHASE_LADDER_PLACING || 
+        mZombiePhase == ZombiePhase::PHASE_FLASH_DASHING ||
         mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED || 
         mZombieHeight == ZombieHeight::HEIGHT_UP_LADDER || 
         mZombieHeight == ZombieHeight::HEIGHT_IN_TO_POOL || 
@@ -7457,6 +7597,7 @@ void Zombie::EatPlant(Plant* thePlant)
         thePlant->mSeedType == SeedType::SEED_DOOMSHROOM ||
         thePlant->mSeedType == SeedType::SEED_ICESHROOM || 
         thePlant->mSeedType == SeedType::SEED_LUMINOUSSHROOM || 
+        thePlant->mSeedType == SeedType::SEED_HEALINGSHROOM || 
         thePlant->mSeedType == SeedType::SEED_HYPNOSHROOM || 
         thePlant->mState == PlantState::STATE_FLOWERPOT_INVULNERABLE ||
         thePlant->mState == PlantState::STATE_LILYPAD_INVULNERABLE || 
@@ -9673,7 +9814,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
     }
 
     float aDeathAnimRate;
-    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL)
+    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH)
     {
         aDeathAnimRate = 24.0f;
     }
@@ -9745,7 +9886,7 @@ void Zombie::DoDaisies()
 
     float aOffsetX = 20.0f;
     float aOffsetY = 100.0f;
-    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
+    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH || mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
     {
         aOffsetX += 160.0f;
     }
@@ -9843,6 +9984,7 @@ void Zombie::UpdateDeath()
             break;
 
         case ZombieType::ZOMBIE_FOOTBALL:
+        case ZombieType::ZOMBIE_FLASH:
             aFallTime = 0.52f;
             break;
 
@@ -10086,7 +10228,7 @@ void Zombie::DrawShadow(Graphics* g)
         aShadowType = 1;
     }
 
-    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL)
+    if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH)
     {
         if (IsWalkingBackwards())
         {
@@ -10344,6 +10486,11 @@ void Zombie::WalkIntoHouse()
         mZombiePhase = ZombiePhase::PHASE_POLEVAULTER_POST_VAULT;
         StartWalkAnim(0);
     }
+    else if (mZombiePhase == ZombiePhase::PHASE_FLASH_DASHING)
+    {
+        mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
+        StartWalkAnim(0);
+    }
 
     if (mBoard->mBackground == BackgroundType::BACKGROUND_1_2_STONE || mBoard->mBackground == BackgroundType::BACKGROUND_1_DAY || mBoard->mBackground == BackgroundType::BACKGROUND_2_NIGHT || mBoard->mBackground == BackgroundType::BACKGROUND_2_2_STONE ||
         mBoard->mBackground == BackgroundType::BACKGROUND_3_POOL || mBoard->mBackground == BackgroundType::BACKGROUND_4_FOG)
@@ -10366,7 +10513,7 @@ void Zombie::WalkIntoHouse()
 
         if (mBoard->StageHasPool())
         {
-            if (mZombieType == ZombieType::ZOMBIE_FOOTBALL)
+            if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH)
             {
                 mPosX -= 10.0f;
             }
@@ -10387,7 +10534,7 @@ void Zombie::WalkIntoHouse()
         {
             mPosY += 5.0f;
         }
-        else if (mZombieType == ZombieType::ZOMBIE_FOOTBALL)
+        else if (mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_FLASH)
         {
             mPosX -= 14.0f;
         }
@@ -11266,6 +11413,10 @@ void Zombie::PreloadZombieResources(ZombieType theZombieType)
     else if (theZombieType == ZombieType::ZOMBIE_GHOST_WIZARD)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GHOST_WIZARD, true);
+    }
+    else if (theZombieType == ZombieType::ZOMBIE_FLASH)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_FLASH_TRAIL, true);
     }
     else if (theZombieType == ZombieType::ZOMBIE_CATAPULT)
     {

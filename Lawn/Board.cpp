@@ -8755,6 +8755,11 @@ void Board::KeyChar(SexyChar theChar)
 		AddZombie(ZombieType::ZOMBIE_GHOST_WIZARD, Zombie::ZOMBIE_WAVE_DEBUG);
 		return;
 	}
+	if (theChar == _S('f'))
+	{
+		AddZombie(ZombieType::ZOMBIE_FLASH, Zombie::ZOMBIE_WAVE_DEBUG);
+		return;
+	}
 	if (theChar == _S('T'))
 	{
 		AddZombie(ZombieType::ZOMBIE_TORCHWOOD_HEAD, Zombie::ZOMBIE_WAVE_DEBUG);

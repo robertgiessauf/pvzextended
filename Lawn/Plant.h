@@ -77,7 +77,12 @@ enum PlantState
     STATE_LILYPAD_INVULNERABLE,
     // A Garlic-pult throws a clove (STATE_NOTREADY), another clove, then a whole bulb.
     STATE_GARLICPULT_SECOND,
-    STATE_GARLICPULT_BULB
+    STATE_GARLICPULT_BULB,
+    // A Bamboo Sprout stands and pokes ahead (STATE_NOTREADY) or backwards, or it ducks.
+    STATE_BAMBOO_POKING_BACK,
+    STATE_BAMBOO_DUCKING,
+    STATE_BAMBOO_DUCKED,
+    STATE_BAMBOO_RISING
 };
 
 enum PLANT_LAYER
@@ -252,10 +257,12 @@ public:
     void                    DrawMagnetItems(Graphics* g);
     void                    UpdateDoomShroom();
     void                    UpdateIceShroom();
+    void                    UpdateHealingShroom();
     void                    UpdatePotato();
     void                    UpdateHealingAloe();
     bool                    CanHealPlant(Plant* thePlant);
-    void                    HealNearbyPlants();
+    void                    Heal(int theAmount);
+    void                    HealPlants();
     bool                    IsNextTo(Plant* thePlant);
     void                    UpdateEspressoBush();
     void                    SpreadEspressoAroma();
@@ -302,6 +309,11 @@ public:
     void                    AnimateGarlic();
     Coin*                   FindGoldMagnetTarget();
     void                    SpikeweedAttack();
+    void                    UpdateBambooSprout();
+    void                    StartBambooPoke();
+    void                    HitWithBambooSpear();
+    bool                    HasZombieToDuckFrom();
+    bool                    IsDucked();
     void                    ImitaterMorph();
     void                    UpdateImitater();
     void                    UpdateReanim();

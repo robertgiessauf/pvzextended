@@ -269,6 +269,11 @@ Plant* Projectile::FindCollisionTargetPlant()
 				aPlant->mSeedType == SeedType::SEED_SPIKEROCK ||
 				aPlant->mSeedType == SeedType::SEED_LILYPAD)  
 				continue;
+
+			// They also fly over a ducked Bamboo Sprout and the flower pot below it, but not over its pumpkin.
+			Plant* aNormalPlant = mBoard->GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+			if (aNormalPlant && aNormalPlant->IsDucked() && aPlant->mSeedType != SeedType::SEED_PUMPKINSHELL)
+				continue;
 		}
 
 		Rect aPlantRect = aPlant->GetPlantRect();

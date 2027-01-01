@@ -68,8 +68,10 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_UMBRELLA,          nullptr, ReanimationType::REANIM_UMBRELLALEAF,  23, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("UMBRELLA_LEAF") },
     { SeedType::SEED_MARIGOLD,          nullptr, ReanimationType::REANIM_MARIGOLD,      24, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("MARIGOLD") },
     { SeedType::SEED_MELONPULT,         nullptr, ReanimationType::REANIM_MELONPULT,     14, 300,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("MELON_PULT") },
+    { SeedType::SEED_HEALINGSHROOM,     nullptr, ReanimationType::REANIM_HEALINGSHROOM, 36, 75,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("HEALING_SHROOM") },
     { SeedType::SEED_COMPOSTSHROOM,     nullptr, ReanimationType::REANIM_COMPOSTSHROOM, 7,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COMPOST_SHROOM") },
     { SeedType::SEED_BELLADONNA,        nullptr, ReanimationType::REANIM_BELLADONNA,    13, 175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("BELLADONNA") },
+    { SeedType::SEED_BAMBOOSPROUT,      nullptr, ReanimationType::REANIM_BAMBOOSPROUT,  32, 250,    750,    PlantSubClass::SUBCLASS_SHOOTER,    100,    _S("BAMBOO_SPROUT") },
     { SeedType::SEED_LUCKYCLOVER,       nullptr, ReanimationType::REANIM_LUCKYCLOVER,   18, 100,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LUCKY_CLOVER") },
     { SeedType::SEED_GATLINGPEA,        nullptr, ReanimationType::REANIM_GATLINGPEA,    5,  250,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("GATLING_PEA") },
     { SeedType::SEED_TWINSUNFLOWER,     nullptr, ReanimationType::REANIM_TWIN_SUNFLOWER,1,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("TWIN_SUNFLOWER") },
@@ -104,7 +106,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
     { SeedType::SEED_HEALINGALOE,       nullptr, ReanimationType::REANIM_HEALINGALOE,    4,  75,     1500,   PlantSubClass::SUBCLASS_NORMAL,     500,    _S("HEALING_ALOE") },
     { SeedType::SEED_BUTTERMINE,        nullptr, ReanimationType::REANIM_BUTTERMINE,     4,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BUTTER_MINE") },
     { SeedType::SEED_VOLTSHROOM,        nullptr, ReanimationType::REANIM_VOLTSHROOM,    10, 175,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("VOLT_SHROOM") },
-    { SeedType::SEED_COCONUTPULT,       nullptr, ReanimationType::REANIM_COCONUTPULT,   14, 250,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    600,    _S("COCONUT_PULT") },
+    { SeedType::SEED_COCONUTPULT,       nullptr, ReanimationType::REANIM_COCONUTPULT,   14, 325,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    600,    _S("COCONUT_PULT") },
     { SeedType::SEED_GARLICPULT,        nullptr, ReanimationType::REANIM_GARLICPULT,    13, 125,    1500,   PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("GARLIC_PULT") },
     { SeedType::SEED_ESPRESSOBUSH,      nullptr, ReanimationType::REANIM_ESPRESSOBUSH,  35, 225,    3000,   PlantSubClass::SUBCLASS_NORMAL,     800,    _S("ESPRESSO_BUSH") },
     { SeedType::SEED_GUSTGOURD,         nullptr, ReanimationType::REANIM_GUSTGOURD,     18, 175,    3000,   PlantSubClass::SUBCLASS_NORMAL,     GUST_INTERVAL, _S("GUST_GOURD") }
@@ -679,7 +681,7 @@ void Plant::SetSleeping(bool theIsAsleep)
             aPosY -= 20.0f;
         else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
             aPosY -= 12.0f;
-        else if (mSeedType == SeedType::SEED_VOLTSHROOM || mSeedType == SeedType::SEED_COMPOSTSHROOM)
+        else if (mSeedType == SeedType::SEED_VOLTSHROOM || mSeedType == SeedType::SEED_COMPOSTSHROOM || mSeedType == SeedType::SEED_HEALINGSHROOM)
         {
             aPosX += 8.0f;
             aPosY -= 12.0f;
@@ -815,9 +817,10 @@ void Plant::SpikeRockTakeDamage()
     }
 }
 
+// Zombies walk over spiky plants instead of eating them. A Bamboo Sprout ducks in time, so it counts even while it stands.
 bool Plant::IsSpiky()
 {
-    return mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK;
+    return mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_BAMBOOSPROUT;
 }
 
 void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
@@ -1133,6 +1136,10 @@ void Plant::UpdateShooter()
         {
             LaunchStarFruit();
         }
+        else if (mSeedType == SeedType::SEED_BAMBOOSPROUT)
+        {
+            StartBambooPoke();
+        }
         else if (mSeedType == SeedType::SEED_SPLITPEA)
         {
             FindTargetAndFire(mRow, PlantWeapon::WEAPON_SECONDARY);
@@ -1411,9 +1418,16 @@ bool Plant::IsNextTo(Plant* thePlant)
     return thePlant->mPlantCol <= mPlantCol + 1 && aLastCol >= mPlantCol - 1;
 }
 
+// Healing Aloe heals its neighbours, a Healing-shroom every plant on the lawn.
 bool Plant::CanHealPlant(Plant* thePlant)
 {
-    return IsNextTo(thePlant) && thePlant->mPlantHealth > 0 && thePlant->mPlantHealth < thePlant->mPlantMaxHealth;
+    if (thePlant->mPlantHealth <= 0 || thePlant->mPlantHealth >= thePlant->mPlantMaxHealth)
+        return false;
+
+    if (mSeedType == SeedType::SEED_HEALINGSHROOM)
+        return thePlant != this && !thePlant->NotOnGround() && thePlant->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE;
+
+    return IsNextTo(thePlant);
 }
 
 void Plant::UpdateHealingAloe()
@@ -1429,7 +1443,7 @@ void Plant::UpdateHealingAloe()
     {
         if (CanHealPlant(aPlant))
         {
-            // The leaves gather first and unfold when mShootingCounter runs out, see HealNearbyPlants().
+            // The leaves gather first and unfold when mShootingCounter runs out, see HealPlants().
             EndBlink();
             PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
             mShootingCounter = 48;
@@ -1439,7 +1453,30 @@ void Plant::UpdateHealingAloe()
     }
 }
 
-void Plant::HealNearbyPlants()
+void Plant::Heal(int theAmount)
+{
+    mPlantHealth = min(mPlantHealth + theAmount, mPlantMaxHealth);
+
+    // Nuts, pumpkins and Garlic pick their damage image from their health; these parts are hidden once and need to be brought back.
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim == nullptr)
+        return;
+
+    if (mSeedType == SeedType::SEED_GARLIC && mPlantHealth >= mPlantMaxHealth / 3)
+    {
+        aBodyReanim->AssignRenderGroupToPrefix("Garlic_stem", RENDER_GROUP_NORMAL);
+    }
+    else if (mSeedType == SeedType::SEED_SPIKEROCK)
+    {
+        if (mPlantHealth > 300)
+            aBodyReanim->AssignRenderGroupToTrack("bigspike3", RENDER_GROUP_NORMAL);
+        if (mPlantHealth > 150)
+            aBodyReanim->AssignRenderGroupToTrack("bigspike2", RENDER_GROUP_NORMAL);
+    }
+}
+
+// Heals every plant that CanHealPlant() allows: a Healing Aloe a bit at a time, a Healing-shroom completely.
+void Plant::HealPlants()
 {
     bool aSparkles[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};
     bool aHealedAny = false;
@@ -1450,22 +1487,8 @@ void Plant::HealNearbyPlants()
         if (!CanHealPlant(aPlant))
             continue;
 
-        aPlant->mPlantHealth = min(aPlant->mPlantHealth + ALOE_HEAL_AMOUNT, aPlant->mPlantMaxHealth);
+        aPlant->Heal(mSeedType == SeedType::SEED_HEALINGSHROOM ? aPlant->mPlantMaxHealth : ALOE_HEAL_AMOUNT);
         aHealedAny = true;
-
-        // Nuts, pumpkins and Garlic pick their damage image from their health; these parts are hidden once and need to be brought back.
-        Reanimation* aBodyReanim = mApp->ReanimationTryToGet(aPlant->mBodyReanimID);
-        if (aBodyReanim && aPlant->mSeedType == SeedType::SEED_GARLIC && aPlant->mPlantHealth >= aPlant->mPlantMaxHealth / 3)
-        {
-            aBodyReanim->AssignRenderGroupToPrefix("Garlic_stem", RENDER_GROUP_NORMAL);
-        }
-        else if (aBodyReanim && aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
-        {
-            if (aPlant->mPlantHealth > 300)
-                aBodyReanim->AssignRenderGroupToTrack("bigspike3", RENDER_GROUP_NORMAL);
-            if (aPlant->mPlantHealth > 150)
-                aBodyReanim->AssignRenderGroupToTrack("bigspike2", RENDER_GROUP_NORMAL);
-        }
 
         // One shower of sparkles per square, also when a pumpkin and the plant inside it are both healed.
         if (!aSparkles[aPlant->mPlantCol][aPlant->mRow])
@@ -1528,6 +1551,12 @@ void Plant::UpdateAttackAgain()
     if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
     {
         UpdateShooting();
+        if (mSeedType == SeedType::SEED_BAMBOOSPROUT)
+        {
+            if (mStateCountdown > 0)
+                mStateCountdown--;
+            UpdateBambooSprout();
+        }
         UpdateShooter();
         return;
     }
@@ -1820,6 +1849,136 @@ void Plant::UpdateSpikeweed()
     }
 }
 
+bool Plant::IsDucked()
+{
+    return mState == PlantState::STATE_BAMBOO_DUCKING || mState == PlantState::STATE_BAMBOO_DUCKED;
+}
+
+// Whether a zombie walks on the Bamboo Sprout's square.
+bool Plant::HasZombieToDuckFrom()
+{
+    unsigned int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+    Rect aSquareRect(mX, mY, mWidth, mHeight);
+
+    Zombie* aZombie = nullptr;
+    while (mBoard->IterateZombies(aZombie))
+    {
+        // Bungee zombies come from above, and Dr. Zomboss is only in reach with his head.
+        if (aZombie->mRow != mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+            continue;
+
+        if (aZombie->EffectedByDamage(aDamageRangeFlags) && GetRectOverlap(aSquareRect, aZombie->GetZombieRect()) > 0)
+            return true;
+    }
+
+    return false;
+}
+
+// Pokes at a zombie ahead or behind. With zombies on both sides it takes turns, and the one that is getting away comes first.
+void Plant::StartBambooPoke()
+{
+    bool aHasZombieAhead = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY) != nullptr;
+    bool aHasZombieBehind = FindTargetZombie(mRow, PlantWeapon::WEAPON_SECONDARY) != nullptr;
+    if (!aHasZombieAhead && !aHasZombieBehind)
+    {
+        // Zombies are only briefly in reach, so look again soon.
+        mLaunchCounter = 5;
+        return;
+    }
+
+    EndBlink();
+    bool aPokeBack = aHasZombieBehind && (!aHasZombieAhead || mState != PlantState::STATE_BAMBOO_POKING_BACK);
+    mState = aPokeBack ? PlantState::STATE_BAMBOO_POKING_BACK : PlantState::STATE_NOTREADY;
+    // The spear is all the way out on frame 10.
+    PlayBodyReanim(aPokeBack ? "anim_shooting_back" : "anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 36.0f);
+    mApp->PlaySample(SOUND_THROW);
+    mShootingCounter = 29;
+}
+
+void Plant::HitWithBambooSpear()
+{
+    bool aPokeBack = mState == PlantState::STATE_BAMBOO_POKING_BACK;
+    Zombie* aZombie = FindTargetZombie(mRow, aPokeBack ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY);
+    if (aZombie == nullptr)
+        return;
+
+    // A shield doesn't help against a spear in the back.
+    unsigned int aDamageFlags = 0U;
+    SetBit(aDamageFlags, (int)DamageFlags::DAMAGE_BYPASSES_SHIELD, aPokeBack);
+    aZombie->TakeDamage(BAMBOO_POKE_DAMAGE, aDamageFlags);
+    mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
+}
+
+void Plant::UpdateBambooSprout()
+{
+    // A vehicle that burst its tires on the spikes kills the plant.
+    if (mDead)
+        return;
+
+    Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+    bool aHasZombie = HasZombieToDuckFrom();
+
+    if (mState == PlantState::STATE_BAMBOO_DUCKING)
+    {
+        if (aBodyReanim->mLoopCount > 0)
+        {
+            mState = PlantState::STATE_BAMBOO_DUCKED;
+            mStateCountdown = 0;
+        }
+    }
+    else if (mState == PlantState::STATE_BAMBOO_RISING && !aHasZombie)
+    {
+        if (aBodyReanim->mLoopCount > 0)
+        {
+            mState = PlantState::STATE_NOTREADY;
+            PlayIdleAnim(aBodyReanim->mDefinition->mFPS);
+        }
+    }
+    else if (mState != PlantState::STATE_BAMBOO_DUCKED && aHasZombie)
+    {
+        // This also breaks off a poke.
+        EndBlink();
+        mShootingCounter = 0;
+        mState = PlantState::STATE_BAMBOO_DUCKING;
+        PlayBodyReanim("anim_duck", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 5, 36.0f);
+    }
+
+    if (mState == PlantState::STATE_BAMBOO_DUCKED)
+    {
+        // The spikes work like those of a Spikeweed: one stab per second, which hits everything on the square.
+        if (mStateCountdown == 75)
+        {
+            DoRowAreaDamage(20, 33U);
+            if (mDead)
+                return;
+        }
+
+        bool aIsLooping = aBodyReanim->mLoopType == ReanimLoopType::REANIM_LOOP;
+        if (mStateCountdown == 0 && aHasZombie)
+        {
+            PlayBodyReanim("anim_attack", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 5, 24.0f);
+            mApp->PlaySample(SOUND_THROW);
+            mStateCountdown = 100;
+        }
+        else if (!aHasZombie && (aIsLooping || aBodyReanim->mLoopCount > 0))
+        {
+            mState = PlantState::STATE_BAMBOO_RISING;
+            PlayBodyReanim("anim_rise", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+        }
+        else if (!aIsLooping && aBodyReanim->mLoopCount > 0)
+        {
+            PlayBodyReanim("anim_ducked", ReanimLoopType::REANIM_LOOP, 10, 12.0f);
+        }
+    }
+
+    if (IsDucked() || mState == PlantState::STATE_BAMBOO_RISING)
+    {
+        // The first poke follows as soon as it stands again, while the zombie is still in reach.
+        // UpdateShooter takes off one right after this, so 2 is the lowest value that holds the poke back.
+        mLaunchCounter = 2;
+    }
+}
+
 void Plant::UpdateScaredyShroom()
 {
     if (mShootingCounter > 0)
@@ -1927,7 +2086,7 @@ void Plant::DoSquashDamage()
         if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) && aZombie->EffectedByDamage(aDamageRangeFlags))
         {
             Rect aZombieRect = aZombie->GetZombieRect();
-            if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL ? -20 : 0))
+            if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || aZombie->mZombieType == ZombieType::ZOMBIE_FLASH ? -20 : 0))
             {
                 aZombie->TakeDamage(1800, 18U);
             }
@@ -1969,7 +2128,7 @@ Zombie* Plant::FindSquashTarget()
                     int aPlantX = aAttackRect.mX;
                     if (aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_POST_VAULT || aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT ||
                         aZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL || aZombie->mZombieType == ZombieType::ZOMBIE_IMP ||
-                        aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || mApp->IsScaryPotterLevel())
+                        aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || aZombie->mZombieType == ZombieType::ZOMBIE_FLASH || mApp->IsScaryPotterLevel())
                     {
                         aPlantX = aAttackRect.mX - 60;
                     }
@@ -2120,6 +2279,18 @@ void Plant::UpdateIceShroom()
         mState = PlantState::STATE_DOINGSPECIAL;
         mDoSpecialCountdown = 100;
     }
+}
+
+void Plant::UpdateHealingShroom()
+{
+    if (mIsAsleep || mState == PlantState::STATE_DOINGSPECIAL)
+        return;
+
+    // It draws a deep breath and lets its spores go when mDoSpecialCountdown runs out, see DoSpecial().
+    mState = PlantState::STATE_DOINGSPECIAL;
+    mDoSpecialCountdown = 100;
+    EndBlink();
+    PlayBodyReanim("anim_heal", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
 }
 
 void Plant::UpdateBlover()
@@ -2840,7 +3011,7 @@ void Plant::Squish()
     {
         if (mSeedType == SeedType::SEED_CHERRYBOMB || mSeedType == SeedType::SEED_JALAPENO ||
             mSeedType == SeedType::SEED_DOOMSHROOM || mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM ||
-            mSeedType == SeedType::SEED_LUCKYCLOVER)
+            mSeedType == SeedType::SEED_HEALINGSHROOM || mSeedType == SeedType::SEED_LUCKYCLOVER)
         {
             DoSpecial();
             return;
@@ -3070,6 +3241,7 @@ void Plant::UpdateAbilities()
     if (mSeedType == SeedType::SEED_SQUASH)                                                     UpdateSquash();
     else if (mSeedType == SeedType::SEED_DOOMSHROOM)                                            UpdateDoomShroom();
     else if (mSeedType == SeedType::SEED_ICESHROOM || mSeedType == SeedType::SEED_LUMINOUSSHROOM) UpdateIceShroom();
+    else if (mSeedType == SeedType::SEED_HEALINGSHROOM)                                         UpdateHealingShroom();
     else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
     else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
     else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -3093,6 +3265,7 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_FIRESCAREDYSHROOM) UpdateScaredyShroom();
+    else if (mSeedType == SeedType::SEED_BAMBOOSPROUT)                                          UpdateBambooSprout();
 
     if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
     {
@@ -3623,7 +3796,8 @@ void Plant::DoBlink()
         return;
 
     if (mState == PlantState::STATE_CACTUS_RISING || mState == PlantState::STATE_CACTUS_HIGH || mState == PlantState::STATE_CACTUS_LOWERING ||
-        mState == PlantState::STATE_MAGNETSHROOM_SUCKING || mState == PlantState::STATE_MAGNETSHROOM_CHARGING)
+        mState == PlantState::STATE_MAGNETSHROOM_SUCKING || mState == PlantState::STATE_MAGNETSHROOM_CHARGING ||
+        IsDucked() || mState == PlantState::STATE_BAMBOO_RISING)
         return;
 
     EndBlink();
@@ -3979,6 +4153,10 @@ void Plant::UpdateShooting()
         else if (mState == PlantState::STATE_CACTUS_LOW)
         {
             Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
+        }
+        else if (mSeedType == SeedType::SEED_BAMBOOSPROUT)
+        {
+            HitWithBambooSpear();
         }
         else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_PUFFPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON ||
             mSeedType == SeedType::SEED_COCONUTPULT || mSeedType == SeedType::SEED_GARLICPULT || mSeedType == SeedType::SEED_BELLADONNA)
@@ -4865,7 +5043,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
         aSeedType = theImitaterType;
         aDrawVariation = DrawVariation::VARIATION_IMITATER;
         if (theImitaterType == SeedType::SEED_HYPNOSHROOM || theImitaterType == SeedType::SEED_SQUASH || theImitaterType == SeedType::SEED_POTATOMINE ||
-            theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_GARLICPULT || theImitaterType == SeedType::SEED_LILYPAD)
+            theImitaterType == SeedType::SEED_HEALINGSHROOM || theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_GARLICPULT || theImitaterType == SeedType::SEED_LILYPAD)
             aDrawVariation = DrawVariation::VARIATION_IMITATER_LESS;
     }
     else if (theDrawVariation == DrawVariation::VARIATION_NORMAL && theSeedType == SeedType::SEED_TANGLEKELP)
@@ -5172,6 +5350,18 @@ void Plant::DoSpecial()
         Die();
         break;
     }
+    case SeedType::SEED_HEALINGSHROOM:
+    {
+        mApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
+        HealPlants();
+
+        Reanimation* aWaveReanim = mApp->AddReanimation(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ReanimationType::REANIM_HEALING_WAVE);
+        aWaveReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE;
+        aWaveReanim->mAnimRate = 24.0f;
+
+        Die();
+        break;
+    }
     case SeedType::SEED_LUCKYCLOVER:
     {
         mApp->PlayFoley(FoleyType::FOLEY_CHIME);
@@ -5255,7 +5445,7 @@ void Plant::ImitaterMorph()
 
     FilterEffect aFilter = FilterEffect::FILTER_EFFECT_WASHED_OUT;
     if (mImitaterType == SeedType::SEED_HYPNOSHROOM || mImitaterType == SeedType::SEED_SQUASH || mImitaterType == SeedType::SEED_POTATOMINE || mImitaterType == SeedType::SEED_BUTTERMINE || mImitaterType == SeedType::SEED_HEALINGALOE ||
-        mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_GARLICPULT || mImitaterType == SeedType::SEED_LILYPAD)
+        mImitaterType == SeedType::SEED_HEALINGSHROOM || mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_GARLICPULT || mImitaterType == SeedType::SEED_LILYPAD)
         aFilter = FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT;
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(aPlant->mBodyReanimID);
@@ -5437,7 +5627,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
     if (mSeedType == SeedType::SEED_HEALINGALOE)
     {
-        HealNearbyPlants();
+        HealPlants();
         return;
     }
     if (mSeedType == SeedType::SEED_ESPRESSOBUSH)
@@ -5917,6 +6107,12 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 }
             }
 
+            if (mSeedType == SeedType::SEED_BAMBOOSPROUT && mShootingCounter == 1)
+            {
+                // The poke still hits a zombie that has walked on since it began.
+                aExtraRange = 20;
+            }
+
             if ((mSeedType == SeedType::SEED_EXPLODE_O_NUT && aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT) ||
                 (mSeedType == SeedType::SEED_TANGLEKELP && !aZombie->mInPool))
             {
@@ -5939,6 +6135,11 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 {
                     aWeight += 10000;  
                 }
+            }
+            else if (mSeedType == SeedType::SEED_BAMBOOSPROUT && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
+            {
+                // Behind the plant, the rightmost zombie is the closest one.
+                aWeight = aZombieRect.mX + aZombieRect.mWidth;
             }
             else if (mSeedType == SeedType::SEED_BELLADONNA && aZombie->CanBePoisoned() && aZombie->mPoisonCounter == 0)
             {
@@ -6171,6 +6372,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_PUFFPULT ||
         theSeedtype == SeedType::SEED_SEASHROOM ||
         theSeedtype == SeedType::SEED_SUNSHROOM ||
+        theSeedtype == SeedType::SEED_HEALINGSHROOM ||
         theSeedtype == SeedType::SEED_COMPOSTSHROOM ||
         theSeedtype == SeedType::SEED_FUMESHROOM ||
         theSeedtype == SeedType::SEED_ICEFUMESHROOM ||
@@ -6248,6 +6450,15 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     if (mApp->IsWallnutBowlingLevel())
     {
         aRect = Rect(mX, mY, mWidth - 20, mHeight);
+    }
+    else if (IsDucked())
+    {
+        // The spikes of a ducked Bamboo Sprout reach every zombie that makes it duck.
+        aRect = Rect(mX, mY, mWidth, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_BAMBOOSPROUT)
+    {
+        aRect = Rect(thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? mX - BAMBOO_POKE_REACH : mX + mWidth, mY, BAMBOO_POKE_REACH, mHeight);
     }
     else if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY && mSeedType == SeedType::SEED_SPLITPEA)
     {
@@ -6335,6 +6546,12 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
     else if (theSeedType == SeedType::SEED_GUSTGOURD)
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GUST_WIND, true);
+    }
+    else if (theSeedType == SeedType::SEED_HEALINGSHROOM)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_HEALING_SPARKLE, true);
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_HEALING_WAVE, true);
     }
     else if (theSeedType == SeedType::SEED_COMPOSTSHROOM)
     {

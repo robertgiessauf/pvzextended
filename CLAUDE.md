@@ -50,7 +50,7 @@ PowerShell, from the repository root:
 - **Fire and Ice Upgrade** (`SEED_FIREPEA`, `SEED_SNOWPEA`) are won in the two bonus levels (`GAMEMODE_BONUS_*`) and planted on other plants
   to turn them into fire or ice versions.
 - **Glove**: awarded after 1-6 instead of a plant; moves a plant to another square.
-- **New zombies**: ghosts, exploding newspaper zombies and more zombies with plant heads.
+- **New zombies**: ghosts, exploding newspaper zombies, a sprinter that dashes (Flash Zombie) and more zombies with plant heads.
 - **Mini projectiles**: smaller, weaker versions of most projectiles (`gMiniProjectilePairs`).
 
 Many original plants and zombies have been changed as well. Do not assume the values or behaviour of the original game; read the code.

@@ -51,6 +51,13 @@ const int           TORCHWOOD_HEAD_THAW_INTERVAL = 50;
 const int           GHOST_WIZARD_RAISE_RADIUS = 240;
 const int           GHOST_WIZARD_RAISE_COOLDOWN = 500;
 const int           GHOST_WIZARD_MAX_GHOSTS = 3;
+// A Flash Zombie dashes ahead some time (ticks) after its last dash: how far (pixels, a square is 80 wide), and how fast
+// (pixels per tick, its normal run is about 0.33). It drops a piece of its blur every few pixels.
+const int           FLASH_ZOMBIE_INTERVAL_MIN = 200;
+const int           FLASH_ZOMBIE_INTERVAL_MAX = 400;
+const float         FLASH_ZOMBIE_DASH_DISTANCE = 160.0f;
+const float         FLASH_ZOMBIE_DASH_SPEED = 8.0f;
+const float         FLASH_ZOMBIE_TRAIL_SPACING = 16.0f;
 // How long (ticks) a mushroom takes to wake up from a Coffee Bean, and next to an Espresso Bush.
 const int           COFFEE_BEAN_WAKE_UP_TIME = 100;
 const int           ESPRESSO_WAKE_UP_TIME = 1000;
@@ -69,6 +76,10 @@ const int           POISON_DAMAGE = 5;
 const int           POISON_DAMAGE_INTERVAL = 50;
 // A Compost-shroom turns zombies that die this close to it (squares, in every direction) into sun.
 const int           COMPOST_RANGE_SQUARES = 2;
+// The Bamboo Sprout's spear: damage per poke, and how far from its square a zombie can be, in pixels.
+// 70 is just enough for a zombie that eats a Wall-nut on the next square.
+const int           BAMBOO_POKE_DAMAGE = 40;
+const int           BAMBOO_POKE_REACH = 70;
 const int           FLAG_RAISE_TIME = 100;
 const int           LAST_STAND_FLAGS = 5;
 const int           ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;

@@ -198,7 +198,7 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
 		aSeedType = theImitaterType;
 		FilterEffect aFilterEffect = FilterEffect::FILTER_EFFECT_WASHED_OUT;
 		if (theImitaterType == SeedType::SEED_HYPNOSHROOM || theImitaterType == SeedType::SEED_SQUASH || theImitaterType == SeedType::SEED_POTATOMINE || theImitaterType == SeedType::SEED_BUTTERMINE || theImitaterType == SeedType::SEED_HEALINGALOE ||
-			theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_GARLICPULT || theImitaterType == SeedType::SEED_LILYPAD)
+			theImitaterType == SeedType::SEED_HEALINGSHROOM || theImitaterType == SeedType::SEED_GARLIC || theImitaterType == SeedType::SEED_GARLICPULT || theImitaterType == SeedType::SEED_LILYPAD)
 			aFilterEffect = FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT;
 		aImage = FilterEffectGetImage(aImage, aFilterEffect);
 	}
@@ -417,6 +417,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 
 	case SeedType::SEED_VOLTSHROOM:
 	case SeedType::SEED_COMPOSTSHROOM:
+	case SeedType::SEED_HEALINGSHROOM:
 		aScale = 0.4f;
 		aOffsetX = 9.0f;
 		aOffsetY = 15.0f;
@@ -442,6 +443,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 
 	case SeedType::SEED_ESPRESSOBUSH:
 	case SeedType::SEED_GUSTGOURD:
+	case SeedType::SEED_BAMBOOSPROUT:
 	case SeedType::SEED_LUCKYCLOVER:
 		aScale = 0.4f;
 		aOffsetX = 9.0f;
